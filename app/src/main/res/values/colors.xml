@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="primary_blue">#0084FF</color>
+    <color name="chat_bg">#F5F6F8</color>
+    <color name="sent_bg">#0084FF</color>
+    <color name="received_bg">#E4E6EB</color>
+    <color name="text_sent">#FFFFFF</color>
+    <color name="text_received">#050505</color>
+    <color name="text_secondary">#65676B</color>
+</resources>

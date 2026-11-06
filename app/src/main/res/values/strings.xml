@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">HelloHAU</string>
+    <string name="chat_title">Phòng chat chung</string>
+    <string name="type_message">Nhập tin nhắn...</string>
+    <string name="send">Gửi</string>
+</resources>
