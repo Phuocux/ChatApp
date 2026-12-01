@@ -3,4 +3,10 @@
     <string name="chat_title">Phòng chat chung</string>
     <string name="type_message">Nhập tin nhắn...</string>
     <string name="send">Gửi</string>
+    <string name="login_title">Đăng Nhập ChatApp</string>
+    <string name="username">Tên đăng nhập</string>
+    <string name="password">Mật khẩu</string>
+    <string name="rewrite_password">Nhập lại mật khẩu</string>
+    <string name="login">Đăng Nhập</string>
+    <string name="register">Đăng Ký</string>
 </resources>

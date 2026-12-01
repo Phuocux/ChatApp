@@ -1,5 +1,6 @@
 package vn.edu.hau.hellohau
 
+import android.content.Intent
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.ImageButton
@@ -20,12 +21,22 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: MessageAdapter
     private val messageList = mutableListOf<ChatMessage>()
 
-    private val currentUserId: Long = 1L // "Nguyễn Văn A"
+    private var currentUserId: Long = -1L
     private val currentRoomId: Long = 1L // "Phòng chung"
-    private val currentUsername = "Nguyễn Văn A"
+    private var currentUsername: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        currentUserId = intent.getLongExtra("USER_ID", -1L)
+        currentUsername = intent.getStringExtra("USERNAME") ?: ""
+
+        if (currentUserId == -1L || currentUsername.isEmpty()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
@@ -37,12 +48,12 @@ class MainActivity : AppCompatActivity() {
 
         dbHelper = ChatDBHelper(this)
 
-        // Đảm bảo có sẵn user mặc định trong DB
         initDefaultData()
 
         val rvMessages: RecyclerView = findViewById(R.id.rvMessages)
         val etMessage: EditText = findViewById(R.id.etMessage)
         val btnSend: ImageButton = findViewById(R.id.btnSend)
+        val btnEmoji: ImageButton = findViewById(R.id.btnEmoji)
 
         adapter = MessageAdapter(messageList)
         val layoutManager = LinearLayoutManager(this)
@@ -52,6 +63,11 @@ class MainActivity : AppCompatActivity() {
 
         // Tải danh sách tin nhắn từ SQLite DB
         loadMessages()
+
+        btnEmoji.setOnClickListener {
+            etMessage.append("😊 ")
+            etMessage.requestFocus()
+        }
 
         btnSend.setOnClickListener {
             val text = etMessage.text.toString().trim()
@@ -76,15 +92,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initDefaultData() {
-        // Đăng ký user mặc định nếu chưa có
-        dbHelper.registerUser("Nguyễn Văn A", "123456")
-        dbHelper.registerUser("Thành viên B", "123456")
-
-        // Nếu phòng chưa có tin nhắn nào, thêm vài tin nhắn mẫu
         val existingMessages = dbHelper.getMessages(currentRoomId)
         if (existingMessages.isEmpty()) {
             dbHelper.insertMessage(2, currentRoomId, "Xin chào mọi người!", "text", null)
-            dbHelper.insertMessage(1, currentRoomId, "Chào bạn! Rất vui được gặp bạn.", "text", null)
         }
     }
 
@@ -96,16 +106,16 @@ class MainActivity : AppCompatActivity() {
             val content = item[1]
             val createdAt = item[4] ?: ""
 
-            // Format thời gian ngắn gọn (ví dụ: HH:mm)
             val timeFormatted = formatTime(createdAt)
-
             val isMe = (sender == currentUsername)
-            messageList.add(ChatMessage(
-                senderName = sender,
-                content = content,
-                timestamp = timeFormatted,
-                isSentByMe = isMe
-            ))
+            messageList.add(
+                ChatMessage(
+                    senderName = sender,
+                    content = content,
+                    timestamp = timeFormatted,
+                    isSentByMe = isMe
+                )
+            )
         }
         adapter.notifyDataSetChanged()
     }

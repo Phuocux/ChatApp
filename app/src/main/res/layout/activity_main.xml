@@ -50,19 +50,34 @@
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp">
 
+
+
+        <!-- Input Field -->
         <EditText
             android:id="@+id/etMessage"
             android:layout_width="0dp"
             android:layout_height="42dp"
             android:layout_weight="1"
+            android:autofillHints="message"
             android:background="@drawable/bg_input_field"
             android:hint="@string/type_message"
-            android:inputType="textMultiLine"
-            android:maxLines="3"
+            android:inputType="textCapSentences"
             android:paddingHorizontal="16dp"
             android:textColor="@color/black"
             android:textColorHint="@color/text_secondary"
             android:textSize="14sp" />
+
+        <!-- Emoji Button -->
+
+        <!-- Send Button -->
+        <ImageButton
+            android:id="@+id/btnEmoji"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="5dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Emoji"
+            android:src="@drawable/ic_emoji" />
 
         <ImageButton
             android:id="@+id/btnSend"
