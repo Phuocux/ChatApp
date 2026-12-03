@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import vn.edu.hau.hellohau.DataBase.ChatDBHelper
+import vn.edu.hau.hellohau.socket.SocketManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -65,6 +66,9 @@ class MainActivity : AppCompatActivity() {
         // Tải danh sách tin nhắn từ SQLite DB
         loadMessages()
 
+        // Kết nối Socket.IO
+        initSocket()
+
         btnEmoji.setOnClickListener {
             etMessage.append("😊 ")
             etMessage.requestFocus()
@@ -87,6 +91,9 @@ class MainActivity : AppCompatActivity() {
                 // Lưu tin nhắn vào SQLite database
                 dbHelper.insertMessage(currentUserId, currentRoomId, text, "text", null)
 
+                // Gửi qua Socket.IO tới các thiết bị khác
+                SocketManager.sendMessage(currentRoomId.toString(), currentUserId, currentUsername, text)
+
                 // Cập nhật giao diện
                 val chatMessage = ChatMessage(
                     senderName = currentUsername,
@@ -97,6 +104,29 @@ class MainActivity : AppCompatActivity() {
                 adapter.addMessage(chatMessage)
                 rvMessages.smoothScrollToPosition(adapter.itemCount - 1)
                 etMessage.text.clear()
+            }
+        }
+    }
+
+    private fun initSocket() {
+        SocketManager.connect()
+        SocketManager.joinRoom(currentRoomId.toString(), currentUsername)
+
+        // Lắng nghe tin nhắn mới từ Socket.IO server
+        SocketManager.onNewMessage { senderId, senderName, messageText ->
+            if (senderId != currentUserId) {
+                runOnUiThread {
+                    val timestamp = getCurrentTime()
+                    val chatMessage = ChatMessage(
+                        senderName = senderName,
+                        content = messageText,
+                        timestamp = timestamp,
+                        isSentByMe = false
+                    )
+                    adapter.addMessage(chatMessage)
+                    val rvMessages: RecyclerView = findViewById(R.id.rvMessages)
+                    rvMessages.smoothScrollToPosition(adapter.itemCount - 1)
+                }
             }
         }
     }
@@ -143,5 +173,10 @@ class MainActivity : AppCompatActivity() {
         } else {
             getCurrentTime()
         }
+    }
+
+    override fun onDestroy() {
+        SocketManager.removeMessageListener()
+        super.onDestroy()
     }
 }
