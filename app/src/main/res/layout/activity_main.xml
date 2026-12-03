@@ -28,6 +28,14 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
+        <ImageButton
+            android:id="@+id/btnVideoCall"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Video Call"
+            android:src="@drawable/ic_video_call" />
+
     </LinearLayout>
 
     <!-- Message List -->
@@ -50,8 +58,6 @@
         android:paddingHorizontal="12dp"
         android:paddingVertical="8dp">
 
-
-
         <!-- Input Field -->
         <EditText
             android:id="@+id/etMessage"
@@ -68,8 +74,6 @@
             android:textSize="14sp" />
 
         <!-- Emoji Button -->
-
-        <!-- Send Button -->
         <ImageButton
             android:id="@+id/btnEmoji"
             android:layout_width="38dp"
@@ -79,6 +83,7 @@
             android:contentDescription="Emoji"
             android:src="@drawable/ic_emoji" />
 
+        <!-- Send Button -->
         <ImageButton
             android:id="@+id/btnSend"
             android:layout_width="42dp"

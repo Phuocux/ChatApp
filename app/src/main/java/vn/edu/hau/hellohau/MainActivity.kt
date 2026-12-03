@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
         val etMessage: EditText = findViewById(R.id.etMessage)
         val btnSend: ImageButton = findViewById(R.id.btnSend)
         val btnEmoji: ImageButton = findViewById(R.id.btnEmoji)
+        val btnVideoCall: ImageButton = findViewById(R.id.btnVideoCall)
 
         adapter = MessageAdapter(messageList)
         val layoutManager = LinearLayoutManager(this)
@@ -67,6 +68,15 @@ class MainActivity : AppCompatActivity() {
         btnEmoji.setOnClickListener {
             etMessage.append("😊 ")
             etMessage.requestFocus()
+        }
+
+        // Bấm nút Gọi Video WebRTC
+        btnVideoCall.setOnClickListener {
+            val intent = Intent(this, CallActivity::class.java).apply {
+                putExtra("ROOM_ID", currentRoomId.toString())
+                putExtra("IS_CALLER", true)
+            }
+            startActivity(intent)
         }
 
         btnSend.setOnClickListener {

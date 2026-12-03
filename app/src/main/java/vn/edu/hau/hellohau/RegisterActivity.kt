@@ -1,6 +1,5 @@
 package vn.edu.hau.hellohau
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -52,21 +51,15 @@ class RegisterActivity : AppCompatActivity() {
 
             val userId = dbHelper.registerUser(username, password)
             if (userId != -1L) {
-                Toast.makeText(this, "Đăng ký tài khoản thành công!", Toast.LENGTH_SHORT).show()
-                val intent = Intent(this, MainActivity::class.java).apply {
-                    putExtra("USER_ID", userId)
-                    putExtra("USERNAME", username)
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
-                finish()
+                Toast.makeText(this, "Đăng ký thành công! Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
+                finish() // Đóng màn hình Đăng ký để quay về màn hình Đăng nhập (LoginActivity)
             } else {
                 Toast.makeText(this, "Tên tài khoản đã tồn tại!", Toast.LENGTH_SHORT).show()
             }
         }
 
         tvToLogin.setOnClickListener {
-            finish() // Trở về màn hình Đăng nhập
+            finish() // Quay về màn hình Đăng nhập (LoginActivity)
         }
     }
 }

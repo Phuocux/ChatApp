@@ -59,7 +59,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun navigateToMain(userId: Long, username: String) {
-        val intent = Intent(this, MainActivity::class.java).apply {
+        val intent = Intent(this, HomeActivity::class.java).apply {
             putExtra("USER_ID", userId)
             putExtra("USERNAME", username)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
