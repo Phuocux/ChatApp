@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -23,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     private val messageList = mutableListOf<ChatMessage>()
 
     private var currentUserId: Long = -1L
-    private val currentRoomId: Long = 1L // "Phòng chung"
+    private var currentRoomId: Long = 1L // "Phòng hoạt động chung"
     private var currentUsername: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,6 +33,7 @@ class MainActivity : AppCompatActivity() {
 
         currentUserId = intent.getLongExtra("USER_ID", -1L)
         currentUsername = intent.getStringExtra("USERNAME") ?: ""
+        currentRoomId = intent.getLongExtra("ROOM_ID", 1L)
 
         if (currentUserId == -1L || currentUsername.isEmpty()) {
             startActivity(Intent(this, LoginActivity::class.java))
@@ -51,10 +54,19 @@ class MainActivity : AppCompatActivity() {
 
         initDefaultData()
 
+        val tvChatTitle: TextView = findViewById(R.id.tvChatTitle)
+        val roomName = intent.getStringExtra("ROOM_NAME")
+        if (!roomName.isNullOrEmpty()) {
+            tvChatTitle.text = roomName
+        } else {
+            tvChatTitle.text = "Phòng hoạt động chung"
+        }
+
         val rvMessages: RecyclerView = findViewById(R.id.rvMessages)
         val etMessage: EditText = findViewById(R.id.etMessage)
         val btnSend: ImageButton = findViewById(R.id.btnSend)
-        val btnEmoji: ImageButton = findViewById(R.id.btnEmoji)
+        val btnBack: ImageButton = findViewById(R.id.btnBack)
+        val btnAudioCall: ImageButton = findViewById(R.id.btnAudioCall)
         val btnVideoCall: ImageButton = findViewById(R.id.btnVideoCall)
 
         adapter = MessageAdapter(messageList)
@@ -69,12 +81,14 @@ class MainActivity : AppCompatActivity() {
         // Kết nối Socket.IO
         initSocket()
 
-        btnEmoji.setOnClickListener {
-            etMessage.append("😊 ")
-            etMessage.requestFocus()
+        btnBack.setOnClickListener {
+            finish()
         }
 
-        // Bấm nút Gọi Video WebRTC
+        btnAudioCall.setOnClickListener {
+            Toast.makeText(this, "Đang khởi tạo cuộc gọi thoại...", Toast.LENGTH_SHORT).show()
+        }
+
         btnVideoCall.setOnClickListener {
             val intent = Intent(this, CallActivity::class.java).apply {
                 putExtra("ROOM_ID", currentRoomId.toString())
@@ -134,7 +148,7 @@ class MainActivity : AppCompatActivity() {
     private fun initDefaultData() {
         val existingMessages = dbHelper.getMessages(currentRoomId)
         if (existingMessages.isEmpty()) {
-            dbHelper.insertMessage(2, currentRoomId, "Xin chào mọi người!", "text", null)
+            dbHelper.insertMessage(2, currentRoomId, "Chào mừng đến với Phòng hoạt động chung!", "text", null)
         }
     }
 

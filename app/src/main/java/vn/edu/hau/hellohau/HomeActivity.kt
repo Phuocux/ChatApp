@@ -35,19 +35,49 @@ class HomeActivity : AppCompatActivity() {
         // Middle Conversations Vertical List
         val rvConversations = findViewById<RecyclerView>(R.id.rvConversations)
         val conversationList = listOf(
-            ConversationItem(1, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true),
-            ConversationItem(2, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", false),
-            ConversationItem(3, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true),
-            ConversationItem(4, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true),
-            ConversationItem(5, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true),
-            ConversationItem(6, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true),
-            ConversationItem(7, "Ankara Messi", "Bạn có tin nhắn mới", "10:37", true)
+            ConversationItem(
+                id = 1L,
+                name = "Phòng hoạt động chung",
+                senderName = "Hệ thống",
+                lastMessage = "Chào mừng tất cả thành viên tham gia trao đổi!",
+                time = "Mới nhất",
+                isOnline = true,
+                isUnread = true
+            ),
+            ConversationItem(
+                id = 2L,
+                name = "Ankara Messi",
+                senderName = "Messi",
+                lastMessage = "Bạn có tin nhắn mới",
+                time = "10:37",
+                isOnline = true,
+                isUnread = true
+            ),
+            ConversationItem(
+                id = 3L,
+                name = "Thành viên B",
+                senderName = "Bạn",
+                lastMessage = "Alo cậu ơi",
+                time = "10:37",
+                isOnline = false,
+                isUnread = false
+            ),
+            ConversationItem(
+                id = 4L,
+                name = "Nhóm Học Tập",
+                senderName = "Ankara Messi",
+                lastMessage = "Gặp nhau ở đâu?",
+                time = "10:37",
+                isOnline = true,
+                isUnread = true
+            )
         )
 
         rvConversations.adapter = ConversationAdapter(conversationList) { item ->
             val intent = Intent(this, MainActivity::class.java).apply {
                 putExtra("USER_ID", currentUserId)
                 putExtra("USERNAME", currentUsername)
+                putExtra("ROOM_ID", item.id)
                 putExtra("ROOM_NAME", item.name)
             }
             startActivity(intent)
