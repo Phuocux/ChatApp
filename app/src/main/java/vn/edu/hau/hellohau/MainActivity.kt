@@ -2,8 +2,12 @@ package vn.edu.hau.hellohau
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.EditText
 import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -23,7 +27,8 @@ class MainActivity : AppCompatActivity() {
     private val messageList = mutableListOf<ChatMessage>()
 
     private var currentUserId: Long = -1L
-    private val currentRoomId: Long = 1L // "Phòng chung"
+    private var currentRoomId: Long = 1L // "Phòng hoạt động chung"
+    private var targetUserId: Long = -1L
     private var currentUsername: String = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,6 +36,8 @@ class MainActivity : AppCompatActivity() {
 
         currentUserId = intent.getLongExtra("USER_ID", -1L)
         currentUsername = intent.getStringExtra("USERNAME") ?: ""
+        currentRoomId = intent.getLongExtra("ROOM_ID", 1L)
+        targetUserId = intent.getLongExtra("TARGET_USER_ID", -1L)
 
         if (currentUserId == -1L || currentUsername.isEmpty()) {
             startActivity(Intent(this, LoginActivity::class.java))
@@ -49,12 +56,31 @@ class MainActivity : AppCompatActivity() {
 
         dbHelper = ChatDBHelper(this)
 
+        // Phân biệt phòng chat nhóm "Phòng hoạt động chung" (ID=1) và phòng chat riêng 1-1
+        if (targetUserId != -1L && targetUserId != currentUserId && targetUserId != 1L) {
+            currentRoomId = dbHelper.getOrCreatePrivateRoomId(currentUserId, targetUserId)
+        }
+
         initDefaultData()
+
+        val tvChatTitle: TextView = findViewById(R.id.tvChatTitle)
+        val layoutBottomInput: LinearLayout = findViewById(R.id.layoutBottomInput)
+        val roomName = intent.getStringExtra("ROOM_NAME")
+
+        if (!roomName.isNullOrEmpty()) {
+            tvChatTitle.text = roomName
+        } else {
+            tvChatTitle.text = "Phòng hoạt động chung"
+        }
+
+        // Đảm bảo Khung nhập tin nhắn luôn hiển thị mượt mà
+        layoutBottomInput.visibility = View.VISIBLE
 
         val rvMessages: RecyclerView = findViewById(R.id.rvMessages)
         val etMessage: EditText = findViewById(R.id.etMessage)
         val btnSend: ImageButton = findViewById(R.id.btnSend)
-        val btnEmoji: ImageButton = findViewById(R.id.btnEmoji)
+        val btnBack: ImageButton = findViewById(R.id.btnBack)
+        val btnAudioCall: ImageButton = findViewById(R.id.btnAudioCall)
         val btnVideoCall: ImageButton = findViewById(R.id.btnVideoCall)
 
         adapter = MessageAdapter(messageList)
@@ -63,18 +89,20 @@ class MainActivity : AppCompatActivity() {
         rvMessages.layoutManager = layoutManager
         rvMessages.adapter = adapter
 
-        // Tải danh sách tin nhắn từ SQLite DB
+        // Tải danh sách tin nhắn từ SQLite DB của phòng tương ứng
         loadMessages()
 
         // Kết nối Socket.IO
         initSocket()
 
-        btnEmoji.setOnClickListener {
-            etMessage.append("😊 ")
-            etMessage.requestFocus()
+        btnBack.setOnClickListener {
+            finish()
         }
 
-        // Bấm nút Gọi Video WebRTC
+        btnAudioCall.setOnClickListener {
+            Toast.makeText(this, "Đang khởi tạo cuộc gọi thoại...", Toast.LENGTH_SHORT).show()
+        }
+
         btnVideoCall.setOnClickListener {
             val intent = Intent(this, CallActivity::class.java).apply {
                 putExtra("ROOM_ID", currentRoomId.toString())
@@ -88,10 +116,10 @@ class MainActivity : AppCompatActivity() {
             if (text.isNotEmpty()) {
                 val timestamp = getCurrentTime()
 
-                // Lưu tin nhắn vào SQLite database
+                // Lưu tin nhắn vào SQLite database theo đúng ID phòng riêng/nhóm
                 dbHelper.insertMessage(currentUserId, currentRoomId, text, "text", null)
 
-                // Gửi qua Socket.IO tới các thiết bị khác
+                // Gửi qua Socket.IO tới các thiết bị khác trong cùng phòng
                 SocketManager.sendMessage(currentRoomId.toString(), currentUserId, currentUsername, text)
 
                 // Cập nhật giao diện
@@ -133,8 +161,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun initDefaultData() {
         val existingMessages = dbHelper.getMessages(currentRoomId)
-        if (existingMessages.isEmpty()) {
-            dbHelper.insertMessage(2, currentRoomId, "Xin chào mọi người!", "text", null)
+        if (existingMessages.isEmpty() && currentRoomId == 1L) {
+            dbHelper.insertMessage(2, 1L, "Chào mừng đến với Phòng hoạt động chung!", "text", null)
         }
     }
 

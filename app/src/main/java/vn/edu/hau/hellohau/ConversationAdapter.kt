@@ -1,17 +1,22 @@
 package vn.edu.hau.hellohau
 
+import android.graphics.Color
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 
 data class ConversationItem(
     val id: Long,
     val name: String,
+    val senderName: String,
     val lastMessage: String,
     val time: String,
-    val isOnline: Boolean
+    val isOnline: Boolean,
+    val isUnread: Boolean = false
 )
 
 class ConversationAdapter(
@@ -35,7 +40,21 @@ class ConversationAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = conversations[position]
         holder.tvName.text = item.name
-        holder.tvMessage.text = item.lastMessage
+
+        // Hiển thị tên người gửi trước nội dung tin nhắn: "Tên: Nội dung"
+        val messageWithSender = "${item.senderName}: ${item.lastMessage}"
+        holder.tvMessage.text = messageWithSender
+
+        // Nếu tin nhắn chưa đọc -> In đậm nội dung và đổi chữ màu đen
+        if (item.isUnread) {
+            holder.tvMessage.setTypeface(null, Typeface.BOLD)
+            holder.tvMessage.setTextColor(Color.BLACK)
+        } else {
+            holder.tvMessage.setTypeface(null, Typeface.NORMAL)
+            val secondaryColor = ContextCompat.getColor(holder.itemView.context, R.color.text_secondary)
+            holder.tvMessage.setTextColor(secondaryColor)
+        }
+
         holder.tvTime.text = item.time
         holder.viewOnline.visibility = if (item.isOnline) View.VISIBLE else View.GONE
 

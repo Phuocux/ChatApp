@@ -5,7 +5,9 @@
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
     </style>
 
-    <style name="Theme.HelloHAU" parent="Base.Theme.HelloHAU" />
+    <style name="Theme.HelloHAU" parent="Base.Theme.HelloHAU">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 
     <style name="CircleImage">
         <item name="cornerFamily">rounded</item>
