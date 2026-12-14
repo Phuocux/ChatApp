@@ -97,7 +97,8 @@
                 android:layout_gravity="center"
                 android:background="@drawable/bg_active_tab"
                 android:contentDescription="Chat"
-                android:src="@drawable/ic_chat_bubble" />
+                android:src="@drawable/ic_chat_bubble"
+                app:tint="@color/white" />
 
         </FrameLayout>
 
@@ -114,7 +115,8 @@
                 android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Friends"
-                android:src="@drawable/ic_friends" />
+                android:src="@drawable/ic_friends"
+                app:tint="#333333" />
 
         </FrameLayout>
 
@@ -131,7 +133,8 @@
                 android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Home"
-                android:src="@drawable/ic_home" />
+                android:src="@drawable/ic_home"
+                app:tint="#333333" />
 
         </FrameLayout>
 
@@ -148,7 +151,8 @@
                 android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Profile"
-                android:src="@drawable/ic_profile" />
+                android:src="@drawable/ic_profile"
+                app:tint="#333333" />
 
         </FrameLayout>
 

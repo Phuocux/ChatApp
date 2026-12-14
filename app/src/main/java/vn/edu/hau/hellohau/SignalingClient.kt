@@ -15,29 +15,40 @@ import java.util.UUID
  * sessions/{sessionId}/callee     -> ICE candidate của người nghe
  */
 class SignalingClient(
-    roomId: String,
+    private val roomId: String,
     private val isCaller: Boolean,
     private val onError: (String) -> Unit
 ) {
-    private val db = FirebaseFirestore.getInstance()
-    private val room = db.collection("rooms").document(roomId)
+    private val db: FirebaseFirestore? by lazy {
+        try {
+            FirebaseFirestore.getInstance()
+        } catch (e: Exception) {
+            onError("Lỗi khởi tạo Firebase: ${e.message}")
+            null
+        }
+    }
+
+    private val room
+        get() = db?.collection("rooms")?.document(roomId)
+
     private val listeners = mutableListOf<ListenerRegistration>()
     // Người gọi tạo mã ngay từ đầu để không bỏ sót ICE candidate
     private var sessionId: String? = if (isCaller) UUID.randomUUID().toString() else null
 
     private val session
-        get() = db.collection("sessions").document(sessionId!!)
+        get() = db?.collection("sessions")?.document(sessionId!!)
 
     // ---------- Người gọi ----------
 
     fun sendOffer(sdp: String, onAnswer: (String) -> Unit, onEnded: () -> Unit) {
-        session.set(mapOf("offer" to sdp, "ended" to false))
+        val currentSession = session ?: return
+        currentSession.set(mapOf("offer" to sdp, "ended" to false))
             .addOnFailureListener { onError("Không gửi được offer: ${it.message}") }
-        room.set(mapOf("sessionId" to sessionId))
-            .addOnFailureListener { onError("Không tạo được phòng: ${it.message}") }
+        room?.set(mapOf("sessionId" to sessionId))
+            ?.addOnFailureListener { onError("Không tạo được phòng: ${it.message}") }
 
         var answered = false
-        listeners += session.addSnapshotListener { snap, error ->
+        listeners += currentSession.addSnapshotListener { snap, error ->
             if (error != null) {
                 onError("Lỗi Firestore: ${error.message}")
                 return@addSnapshotListener
@@ -57,7 +68,8 @@ class SignalingClient(
     // ---------- Người nghe ----------
 
     fun waitForOffer(onOffer: (String) -> Unit, onEnded: () -> Unit) {
-        listeners += room.addSnapshotListener { snap, error ->
+        val currentRoom = room ?: return
+        listeners += currentRoom.addSnapshotListener { snap, error ->
             if (error != null) {
                 onError("Lỗi Firestore: ${error.message}")
                 return@addSnapshotListener
@@ -67,7 +79,8 @@ class SignalingClient(
             sessionId = id
 
             var received = false
-            listeners += session.addSnapshotListener { s, e ->
+            val currentSession = session ?: return@addSnapshotListener
+            listeners += currentSession.addSnapshotListener { s, e ->
                 if (e != null) {
                     onError("Lỗi Firestore: ${e.message}")
                     return@addSnapshotListener
@@ -86,8 +99,8 @@ class SignalingClient(
     }
 
     fun sendAnswer(sdp: String) {
-        session.update("answer", sdp)
-            .addOnFailureListener { onError("Không gửi được answer: ${it.message}") }
+        session?.update("answer", sdp)
+            ?.addOnFailureListener { onError("Không gửi được answer: ${it.message}") }
     }
 
     // ---------- ICE candidate ----------
@@ -95,7 +108,7 @@ class SignalingClient(
     fun sendCandidate(c: IceCandidate) {
         if (sessionId == null) return
         val mine = if (isCaller) "caller" else "callee"
-        session.collection(mine).add(
+        session?.collection(mine)?.add(
             mapOf(
                 "sdpMid" to c.sdpMid,
                 "sdpMLineIndex" to c.sdpMLineIndex,
@@ -106,7 +119,8 @@ class SignalingClient(
 
     fun listenCandidates(onCandidate: (IceCandidate) -> Unit) {
         val other = if (isCaller) "callee" else "caller"
-        listeners += session.collection(other).addSnapshotListener { snap, _ ->
+        val currentSession = session ?: return
+        listeners += currentSession.collection(other).addSnapshotListener { snap, _ ->
             snap?.documentChanges
                 ?.filter { it.type == DocumentChange.Type.ADDED }
                 ?.forEach {
@@ -132,7 +146,7 @@ class SignalingClient(
     /** Báo cho máy bên kia biết cuộc gọi đã kết thúc. */
     fun endCall() {
         if (sessionId == null) return
-        session.update("ended", true)
-        room.delete()
+        session?.update("ended", true)
+        room?.delete()
     }
 }
