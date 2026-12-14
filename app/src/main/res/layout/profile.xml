@@ -196,21 +196,38 @@
 
         </FrameLayout>
 
-        <!-- Home Tab -->
+        <!-- Notice Tab -->
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1">
 
             <ImageButton
-                android:id="@+id/btnNavHome"
+                android:id="@+id/btnNavNotice"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_gravity="center"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="Home"
-                android:src="@drawable/ic_home"
+                android:contentDescription="Thông báo"
+                android:src="@drawable/ic_notifications"
                 app:tint="#333333" />
+
+            <!-- Chấm đỏ khi có thông báo chưa xử lý -->
+            <TextView
+                android:id="@+id/tvNoticeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:layout_marginStart="14dp"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_badge"
+                android:gravity="center"
+                android:minWidth="18dp"
+                android:paddingHorizontal="4dp"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
 
         </FrameLayout>
 

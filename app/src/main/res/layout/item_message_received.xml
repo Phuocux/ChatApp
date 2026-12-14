@@ -27,6 +27,64 @@
         android:textColor="@color/text_received"
         android:textSize="15sp" />
 
+    <ImageView
+        android:id="@+id/ivImage"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="48dp"
+        android:adjustViewBounds="true"
+        android:maxWidth="220dp"
+        android:maxHeight="280dp"
+        android:minWidth="80dp"
+        android:minHeight="80dp"
+        android:background="@drawable/bg_khung"
+        android:contentDescription="Ảnh"
+        android:scaleType="fitCenter"
+        android:visibility="gone" />
+
+    <!-- Lời mời vào nhóm: nút Tham gia / Từ chối -->
+    <LinearLayout
+        android:id="@+id/layoutInvite"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/btnInviteAccept"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:layout_marginEnd="8dp"
+            android:backgroundTint="@color/primary_blue"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="0dp"
+            android:text="Tham gia"
+            android:textColor="@color/white"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnInviteDecline"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="38dp"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="0dp"
+            android:text="Từ chối"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvInviteState"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        android:textStyle="italic"
+        android:visibility="gone" />
+
     <TextView
         android:id="@+id/tvTime"
         android:layout_width="wrap_content"

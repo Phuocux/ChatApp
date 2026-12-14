@@ -5,9 +5,11 @@ import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import vn.edu.hau.hellohau.socket.AvatarLoader
 
 data class ConversationItem(
     val id: Long,
@@ -16,7 +18,9 @@ data class ConversationItem(
     val lastMessage: String,
     val time: String,
     val isOnline: Boolean,
-    val isUnread: Boolean = false
+    val isUnread: Boolean = false,
+    val avatarVersion: Long = 0L, // 0 = ảnh mặc định
+    val groupId: Long = 0L // khác 0: đây là nhóm chat
 )
 
 class ConversationAdapter(
@@ -29,6 +33,7 @@ class ConversationAdapter(
         val tvMessage: TextView = itemView.findViewById(R.id.tvMessage)
         val tvTime: TextView = itemView.findViewById(R.id.tvTime)
         val viewOnline: View = itemView.findViewById(R.id.viewOnline)
+        val imgAvatar: ImageView = itemView.findViewById(R.id.imgAvatar)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -40,9 +45,15 @@ class ConversationAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = conversations[position]
         holder.tvName.text = item.name
+        if (item.groupId != 0L) {
+            holder.imgAvatar.tag = null
+            holder.imgAvatar.setImageResource(R.drawable.ic_group)
+        } else {
+            AvatarLoader.load(holder.imgAvatar, item.name, item.avatarVersion)
+        }
 
-        // Hiển thị tên người gửi trước nội dung tin nhắn: "Tên: Nội dung"
-        val messageWithSender = "${item.senderName}: ${item.lastMessage}"
+        // Hiển thị tên người gửi trước nội dung tin nhắn: "Tên: Nội dung" (tin hệ thống thì không có tên)
+        val messageWithSender = if (item.senderName.isEmpty()) item.lastMessage else "${item.senderName}: ${item.lastMessage}"
         holder.tvMessage.text = messageWithSender
 
         // Nếu tin nhắn chưa đọc -> In đậm nội dung và đổi chữ màu đen

@@ -1,0 +1,14 @@
+{
+  "name": "hellohau-chat-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Socket.IO server cho app HelloHAU chạy trong mạng LAN",
+  "main": "server.js",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.1"
+  }
+}

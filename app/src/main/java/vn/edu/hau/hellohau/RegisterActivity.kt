@@ -9,11 +9,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import vn.edu.hau.hellohau.DataBase.ChatDBHelper
+import vn.edu.hau.hellohau.socket.ApiClient
 
 class RegisterActivity : AppCompatActivity() {
 
-    private lateinit var dbHelper: ChatDBHelper
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -26,7 +25,6 @@ class RegisterActivity : AppCompatActivity() {
             insets
         }
 
-        dbHelper = ChatDBHelper(this)
 
         val etUsername = findViewById<EditText>(R.id.etUsername)
         val etPassword = findViewById<EditText>(R.id.etPassword)
@@ -49,12 +47,16 @@ class RegisterActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val userId = dbHelper.registerUser(username, password)
-            if (userId != -1L) {
-                Toast.makeText(this, "Đăng ký thành công! Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
-                finish() // Đóng màn hình Đăng ký để quay về màn hình Đăng nhập (LoginActivity)
-            } else {
-                Toast.makeText(this, "Tên tài khoản đã tồn tại!", Toast.LENGTH_SHORT).show()
+            // Đăng ký trên server ở máy tính để dùng chung cho mọi thiết bị
+            btnRegister.isEnabled = false
+            ApiClient.register(username, password) { result ->
+                btnRegister.isEnabled = true
+                if (result.ok) {
+                    Toast.makeText(this, "Đăng ký thành công! Vui lòng đăng nhập", Toast.LENGTH_SHORT).show()
+                    finish() // Đóng màn hình Đăng ký để quay về màn hình Đăng nhập (LoginActivity)
+                } else {
+                    Toast.makeText(this, result.error ?: "Đăng ký thất bại", Toast.LENGTH_SHORT).show()
+                }
             }
         }
 

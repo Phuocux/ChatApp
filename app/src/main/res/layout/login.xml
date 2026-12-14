@@ -6,6 +6,31 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Nút chọn địa chỉ server (góc trên bên trái) -->
+    <ImageButton
+        android:id="@+id/btnServerSettings"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Địa chỉ server"
+        android:src="@drawable/ic_server"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tvServerAddress"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:textColor="#65676B"
+        android:textSize="13sp"
+        app:layout_constraintBottom_toBottomOf="@id/btnServerSettings"
+        app:layout_constraintStart_toEndOf="@id/btnServerSettings"
+        app:layout_constraintTop_toTopOf="@id/btnServerSettings"
+        tools:text="Server: 192.168.1.5:3000" />
+
     <ImageView
         android:id="@+id/imageView"
         android:layout_width="wrap_content"
