@@ -20,12 +20,15 @@ data class ConversationItem(
     val isOnline: Boolean,
     val isUnread: Boolean = false,
     val avatarVersion: Long = 0L, // 0 = ảnh mặc định
-    val groupId: Long = 0L // khác 0: đây là nhóm chat
+    val groupId: Long = 0L, // khác 0: đây là nhóm chat
+    val unreadCount: Int = 0,
+    val sortTime: String = "" // thời gian tin cuối (để xếp cuộc trò chuyện mới lên đầu)
 )
 
 class ConversationAdapter(
     private val conversations: List<ConversationItem>,
-    private val onItemClick: (ConversationItem) -> Unit
+    private val onItemClick: (ConversationItem) -> Unit,
+    private val onItemLongClick: ((ConversationItem) -> Unit)? = null
 ) : RecyclerView.Adapter<ConversationAdapter.ViewHolder>() {
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -34,6 +37,7 @@ class ConversationAdapter(
         val tvTime: TextView = itemView.findViewById(R.id.tvTime)
         val viewOnline: View = itemView.findViewById(R.id.viewOnline)
         val imgAvatar: ImageView = itemView.findViewById(R.id.imgAvatar)
+        val tvUnread: TextView = itemView.findViewById(R.id.tvUnread)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -57,13 +61,18 @@ class ConversationAdapter(
         holder.tvMessage.text = messageWithSender
 
         // Nếu tin nhắn chưa đọc -> In đậm nội dung và đổi chữ màu đen
-        if (item.isUnread) {
+        holder.tvUnread.visibility = if (item.unreadCount > 0) View.VISIBLE else View.GONE
+        holder.tvUnread.text = if (item.unreadCount > 99) "99+" else item.unreadCount.toString()
+
+        if (item.isUnread || item.unreadCount > 0) {
             holder.tvMessage.setTypeface(null, Typeface.BOLD)
             holder.tvMessage.setTextColor(Color.BLACK)
+            holder.tvTime.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.brand_primary))
         } else {
             holder.tvMessage.setTypeface(null, Typeface.NORMAL)
             val secondaryColor = ContextCompat.getColor(holder.itemView.context, R.color.text_secondary)
             holder.tvMessage.setTextColor(secondaryColor)
+            holder.tvTime.setTextColor(secondaryColor)
         }
 
         holder.tvTime.text = item.time
@@ -71,6 +80,10 @@ class ConversationAdapter(
 
         holder.itemView.setOnClickListener {
             onItemClick(item)
+        }
+        holder.itemView.setOnLongClickListener {
+            onItemLongClick?.invoke(item)
+            onItemLongClick != null
         }
     }
 

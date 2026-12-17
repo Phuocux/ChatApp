@@ -1,109 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tạo nhóm mới, hoặc mời thêm người vào nhóm đang có -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/mainCreateGroup"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#EFEFEF"
+    android:background="@drawable/bg_chat_header"
     android:orientation="vertical">
 
-    <!-- Phần trên màu trắng: tiêu đề, tên nhóm, ô tìm người -->
+    <!-- Thanh trên cùng màu xanh: quay lại, tiêu đề, ô tên nhóm, ô tìm người -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
-        android:elevation="2dp"
         android:orientation="vertical"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="12dp"
+            android:layout_height="56dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp">
 
             <ImageButton
                 android:id="@+id/btnBackGroup"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="Quay lại"
-                android:src="@drawable/ic_arrow_back" />
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/white" />
 
-            <TextView
-                android:id="@+id/tvGroupTitle"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="Tạo nhóm mới"
-                android:textColor="@color/black"
-                android:textSize="20sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvGroupTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Tạo nhóm mới"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvGroupSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Chọn bạn bè hoặc người khác để mời"
+                    android:textColor="@color/text_on_brand_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <EditText
             android:id="@+id/etGroupName"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="12dp"
+            android:layout_height="46dp"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="4dp"
             android:autofillHints="name"
-            android:background="@drawable/bg_search_bar"
-            android:hint="Tên nhóm"
+            android:background="@drawable/bg_search_field"
+            android:drawableStart="@drawable/ic_group"
+            android:drawablePadding="10dp"
+            android:drawableTint="@color/white"
+            android:hint="Đặt tên nhóm"
             android:inputType="textCapSentences"
             android:maxLength="50"
             android:paddingHorizontal="16dp"
-            android:textColor="@color/black"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="14sp" />
+            android:textColor="@color/white"
+            android:textColorHint="@color/text_on_brand_secondary"
+            android:textSize="15sp" />
 
         <EditText
             android:id="@+id/etSearchUser"
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginHorizontal="20dp"
+            android:layout_height="46dp"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginTop="10dp"
             android:autofillHints="username"
-            android:background="@drawable/bg_search_bar"
+            android:background="@drawable/bg_search_field"
             android:drawableStart="@drawable/ic_search"
             android:drawablePadding="10dp"
-            android:hint="Tìm bạn bè hoặc người khác để thêm..."
+            android:drawableTint="@color/white"
+            android:hint="Tìm theo tên..."
             android:inputType="textNoSuggestions"
             android:paddingHorizontal="16dp"
-            android:textColor="@color/black"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="13sp" />
-
-        <TextView
-            android:id="@+id/tvSelected"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginTop="8dp"
-            android:text="Chưa chọn ai"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textColor="@color/white"
+            android:textColorHint="@color/text_on_brand_secondary"
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvPickUsers"
+    <!-- Phần trắng bo góc: người đã chọn + danh sách -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_marginBottom="-24dp"
         android:layout_weight="1"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:listitem="@layout/item_friend" />
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="0dp">
 
-    <Button
-        android:id="@+id/btnCreateGroupDone"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingBottom="24dp">
+
+            <TextView
+                android:id="@+id/tvSelected"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_chip"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp"
+                android:text="Chưa chọn ai"
+                android:textColor="@color/brand_dark"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="4dp"
+                android:text="GỢI Ý"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvPickUsers"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp"
+                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                tools:listitem="@layout/item_pick_user" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Nút Tạo nhóm / Gửi lời mời -->
+    <FrameLayout
+        android:id="@+id/layoutGroupBottom"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_margin="16dp"
-        android:backgroundTint="@color/primary_blue"
-        android:text="Tạo nhóm"
-        android:textColor="@color/white"
-        android:textSize="15sp" />
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="8dp"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCreateGroupDone"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="Tạo nhóm"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/brand_primary"
+            app:cornerRadius="26dp" />
+    </FrameLayout>
 
 </LinearLayout>

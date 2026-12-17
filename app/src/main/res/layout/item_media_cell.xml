@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một ô trong lưới ảnh / video (3 ô mỗi hàng, chiều cao đặt bằng chiều rộng trong code) -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="120dp"
+    android:padding="1dp">
+
+    <ImageView
+        android:id="@+id/ivCell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#E4E6EB"
+        android:contentDescription="@null"
+        android:foreground="?attr/selectableItemBackground"
+        android:scaleType="centerCrop" />
+
+    <ImageView
+        android:id="@+id/ivCellPlay"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_play_circle"
+        android:contentDescription="Video"
+        android:padding="7dp"
+        android:src="@drawable/ic_play"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvCellBadge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="5dp"
+        android:background="@drawable/bg_gif_badge"
+        android:paddingHorizontal="5dp"
+        android:paddingVertical="1dp"
+        android:textColor="@color/white"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</FrameLayout>

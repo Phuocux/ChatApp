@@ -86,8 +86,30 @@ object SocketManager {
         val partner: String,    // với "dm": tên người còn lại trong cuộc trò chuyện
         val senderName: String,
         val message: String,
-        val groupId: Long = 0L  // với "group": id nhóm trên server
-    )
+        val groupId: Long = 0L, // với "group": id nhóm trên server
+        val serverId: Long = 0L,
+        val messageType: String = "text",
+        val isUpdate: Boolean = false // tin cũ vừa bị sửa / thu hồi
+    ) {
+        /** Khoá cuộc trò chuyện, giống server (xem roomKeyOf trong server.js). */
+        fun roomKey(me: String): String = when (roomType) {
+            "dm" -> SocketManager.dmKey(me, partner)
+            "group" -> "group:$groupId"
+            else -> "public"
+        }
+    }
+
+    fun dmKey(a: String, b: String): String = "dm:" + listOf(a, b).sorted().joinToString(":")
+
+    /** Khoá cuộc trò chuyện của một đích gửi (null = phòng chung, tên người, "#group:<id>"). */
+    fun roomKeyOf(target: String?): String = when {
+        target.isNullOrEmpty() -> "public"
+        target.startsWith(GROUP_PREFIX) -> "group:" + target.removePrefix(GROUP_PREFIX)
+        else -> dmKey(username, target)
+    }
+
+    /** Tên tài khoản đang đăng nhập. */
+    val myName: String get() = username
 
     data class RemoteGroup(val id: Long, val name: String, val owner: String, val members: List<String>)
 
@@ -121,7 +143,8 @@ object SocketManager {
         val username: String,
         val online: Boolean,
         val friendship: String, // "none", "sent_pending", "received_pending", "accepted"
-        val avatarVersion: Long // 0 = chưa có ảnh đại diện
+        val avatarVersion: Long, // 0 = chưa có ảnh đại diện
+        val lastSeen: Long = 0L  // lần cuối online (mili giây), 0 = chưa biết
     )
 
     /** Người dùng khác trên server, cập nhật mỗi khi server gửi "users". */
@@ -146,7 +169,14 @@ object SocketManager {
     private var messageListener: ((IncomingMessage?) -> Unit)? = null
     private var usersListener: (() -> Unit)? = null
     private var authErrorListener: ((String) -> Unit)? = null
+    // Đang soạn tin: (roomKey, người đang gõ, đang gõ hay đã dừng)
+    private var typingListener: ((String, String, Boolean) -> Unit)? = null
+    // Đã xem: (roomKey, người xem, id tin cuối đã xem)
+    private var readListener: ((String, String, Long) -> Unit)? = null
 
+    /** Cuộc trò chuyện đang mở trên màn hình (không hiện thông báo cho tin của nó). */
+    @Volatile
+    var activeRoomKey: String? = null
     // ================= PHIÊN ĐĂNG NHẬP =================
 
     fun saveSession(context: Context, username: String, token: String) {
@@ -166,6 +196,7 @@ object SocketManager {
     }
 
     fun logout(context: Context) {
+        ChatService.stop(context)
         disconnect()
         prefs(context).edit().remove("username").remove("token").apply()
         users = emptyList()
@@ -181,6 +212,13 @@ object SocketManager {
 
     private fun saveLastId(id: Long) {
         if (id > lastId()) prefs?.edit()?.putLong("lastId_${SERVER_URL}_$username", id)?.apply()
+    }
+
+    // Mốc sửa / thu hồi mới nhất đã nhận, để lần kết nối sau chỉ tải các tin bị sửa sau mốc này
+    private fun lastUpdate(): Long = prefs?.getLong("lastUpdate_${SERVER_URL}_$username", 0L) ?: 0L
+
+    private fun saveLastUpdate(time: Long) {
+        if (time > lastUpdate()) prefs?.edit()?.putLong("lastUpdate_${SERVER_URL}_$username", time)?.apply()
     }
 
     // ================= KẾT NỐI =================
@@ -230,7 +268,7 @@ object SocketManager {
             // Gửi "hello" mỗi lần kết nối (kể cả tự kết nối lại) để nhận tin bị lỡ
             s.on(Socket.EVENT_CONNECT) {
                 Log.d(TAG, "Socket connected: ${s.id()}")
-                s.emit("hello", JSONObject().put("token", token).put("lastId", lastId()))
+                s.emit("hello", JSONObject().put("token", token).put("lastId", lastId()).put("lastUpdate", lastUpdate()))
                 flushOutbox()
             }
             s.on(Socket.EVENT_DISCONNECT) { Log.d(TAG, "Socket disconnected") }
@@ -239,7 +277,27 @@ object SocketManager {
             }
             s.on("receive_message") { args ->
                 val msg = (args.getOrNull(0) as? JSONObject)?.let { saveMessage(it) }
-                if (msg != null) mainHandler.post { messageListener?.invoke(msg) }
+                if (msg != null) mainHandler.post {
+                    messageListener?.invoke(msg)
+                    maybeNotify(msg)
+                }
+            }
+            // Tin bị sửa / thu hồi
+            s.on("message_updated") { args ->
+                val msg = (args.getOrNull(0) as? JSONObject)?.let { saveMessage(it) }
+                if (msg != null) mainHandler.post { messageListener?.invoke(msg.copy(isUpdate = true)) }
+            }
+            s.on("typing") { args ->
+                val o = args.getOrNull(0) as? JSONObject ?: return@on
+                mainHandler.post {
+                    typingListener?.invoke(o.optString("roomKey"), o.optString("from"), o.optBoolean("typing"))
+                }
+            }
+            s.on("read_update") { args ->
+                val o = args.getOrNull(0) as? JSONObject ?: return@on
+                mainHandler.post {
+                    readListener?.invoke(o.optString("roomKey"), o.optString("username"), o.optLong("lastId"))
+                }
             }
             s.on("sync_messages") { args ->
                 val list = args.getOrNull(0) as? JSONArray ?: return@on
@@ -331,35 +389,35 @@ object SocketManager {
         for (row in db.getPendingMessages(db.getOrCreateUserId(username))) {
             val clientId = row[0]
             val target = row[1].orEmpty()
-            val payload = JSONObject().apply {
-                when {
-                    target.isEmpty() -> put("roomType", "public")
-                    target.startsWith(GROUP_PREFIX) -> {
-                        put("roomType", "group")
-                        put("groupId", target.removePrefix(GROUP_PREFIX).toLong())
-                    }
-                    else -> put("roomType", "dm")
-                }
-                put("target", target)
-                put("message", row[2])
-                put("clientId", clientId)
-            }
-            if (row[3] != "image") {
+            val payload = roomPayload(target)
+                .put("message", row[2])
+                .put("clientId", clientId)
+            val type = row[3] ?: "text"
+            if (type !in MEDIA_TYPES) {
                 s.emit("send_message", payload)
                 continue
             }
-            // Tin ảnh: tải file lên server trước (chạy nền), xong mới gửi tin kèm tên file
+            // Tin ảnh / video / tệp: tải file lên server trước (chạy nền), xong mới gửi tin kèm tên file
             val localPath = row[4] ?: continue
             if (!uploading.add(clientId)) continue
             val uploadToken = token
+            // Tên file gốc: với tệp là nội dung tin, với ảnh / video lấy theo file trên máy
+            val originalName = if (type == "file") row[2] else File(localPath).name
             thread {
                 try {
-                    val fileName = ApiClient.uploadImageBlocking(uploadToken, File(localPath))
+                    val result = ApiClient.uploadFileBlocking(uploadToken, File(localPath), originalName)
                     val current = socket
-                    if (fileName != null && current != null && current.connected()) {
-                        payload.put("messageType", "image")
-                        payload.put("fileName", fileName)
+                    if (result.fileName != null && current != null && current.connected()) {
+                        payload.put("messageType", type)
+                        payload.put("fileName", result.fileName)
                         current.emit("send_message", payload)
+                    } else if (result.rejected) {
+                        // Server từ chối file (quá lớn, sai loại): đánh dấu lỗi, không tự gửi lại nữa
+                        dbHelper?.setSendFailed(clientId, true)
+                        mainHandler.post {
+                            appContext?.let { android.widget.Toast.makeText(it, result.error ?: "Không gửi được file", android.widget.Toast.LENGTH_LONG).show() }
+                            messageListener?.invoke(null)
+                        }
                     }
                 } finally {
                     uploading.remove(clientId)
@@ -370,6 +428,205 @@ object SocketManager {
     }
 
     private val uploading = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Các loại tin có kèm file. */
+    val MEDIA_TYPES = setOf("image", "video", "file")
+
+    /** Phần chung của mọi yêu cầu về một cuộc trò chuyện: { roomType, target, groupId }. */
+    private fun roomPayload(target: String?): JSONObject = JSONObject().apply {
+        val t = target.orEmpty()
+        when {
+            t.isEmpty() -> put("roomType", "public")
+            t.startsWith(GROUP_PREFIX) -> {
+                put("roomType", "group")
+                put("groupId", t.removePrefix(GROUP_PREFIX).toLong())
+            }
+            else -> put("roomType", "dm")
+        }
+        put("target", t)
+    }
+
+    /** Gửi lại một tin bị lỗi. */
+    fun retryMessage(clientId: String) {
+        dbHelper?.setSendFailed(clientId, false)
+        flushOutbox()
+    }
+
+    /** Xoá một tin chưa gửi được. */
+    fun deletePending(clientId: String) {
+        dbHelper?.deletePendingMessage(clientId)
+    }
+
+    /**
+     * Gửi video hoặc tệp tài liệu: chép file vào bộ nhớ của app, cho vào hàng chờ, gửi khi có mạng.
+     * kind = "video" hoặc "file". done() chạy trên main thread.
+     */
+    fun sendFile(context: Context, target: String?, uri: Uri, kind: String, done: (sentNow: Boolean, error: String?) -> Unit) {
+        val appContext = context.applicationContext
+        val db = dbHelper ?: return done(false, "Chưa đăng nhập")
+        thread {
+            val result = try {
+                val clientId = UUID.randomUUID().toString()
+                val (displayName, size) = queryNameAndSize(appContext, uri)
+                if (size > MAX_FILE_BYTES) throw IllegalStateException("File quá lớn (tối đa 50 MB)")
+                var ext = displayName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+                if (ext.isEmpty()) {
+                    val mime = appContext.contentResolver.getType(uri).orEmpty()
+                    ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(mime).orEmpty()
+                }
+                if (ext == "jpeg") ext = "jpg"
+                val allowed = if (kind == "video") VIDEO_EXT else FILE_EXT
+                if (ext !in allowed) {
+                    throw IllegalStateException(
+                        if (kind == "video") "Chỉ gửi được video ${VIDEO_EXT.joinToString(", ")}"
+                        else "Loại tệp này chưa hỗ trợ. Gửi được: ${FILE_EXT.joinToString(", ")}"
+                    )
+                }
+                val dir = File(appContext.filesDir, "outbox").apply { mkdirs() }
+                val file = File(dir, "$clientId.$ext")
+                appContext.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { input.copyTo(it) }
+                } ?: throw IllegalStateException("Không đọc được file")
+                if (file.length() > MAX_FILE_BYTES) {
+                    file.delete()
+                    throw IllegalStateException("File quá lớn (tối đa 50 MB)")
+                }
+                val name = displayName.ifEmpty { "tep.$ext" }
+                synchronized(this) {
+                    val myId = db.getOrCreateUserId(username)
+                    val roomId = roomIdFor(db, myId, target)
+                    val content = if (kind == "video") "[Video]" else name
+                    db.insertPendingMessage(myId, roomId, content, clientId, target ?: "", kind, file.path, file.length())
+                }
+                Pair(flushOutbox(), null)
+            } catch (e: Exception) {
+                Pair(false, e.message ?: "Không gửi được file")
+            }
+            mainHandler.post { done(result.first, result.second) }
+        }
+    }
+
+    const val MAX_FILE_BYTES = 50L * 1024 * 1024
+    val VIDEO_EXT = listOf("mp4", "3gp", "webm", "mkv", "mov")
+    val FILE_EXT = listOf("pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt", "zip", "rar", "7z", "mp3", "m4a", "wav")
+
+    private fun queryNameAndSize(context: Context, uri: Uri): Pair<String, Long> {
+        var name = ""
+        var size = -1L
+        try {
+            context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val ni = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                    val si = c.getColumnIndex(android.provider.OpenableColumns.SIZE)
+                    if (ni >= 0) name = c.getString(ni).orEmpty()
+                    if (si >= 0 && !c.isNull(si)) size = c.getLong(si)
+                }
+            }
+        } catch (e: Exception) {
+        }
+        if (name.isEmpty()) name = uri.lastPathSegment?.substringAfterLast('/').orEmpty()
+        return name to size
+    }
+
+    // ================= SỬA / THU HỒI / ĐANG GÕ / ĐÃ XEM / PHÂN TRANG / TÌM KIẾM =================
+
+    /** Sửa tin chữ của mình. cb(null) nếu thành công, ngược lại là lỗi. */
+    fun editMessage(serverId: Long, text: String, cb: (String?) -> Unit) =
+        request("message_edit", JSONObject().put("id", serverId).put("message", text)) { res ->
+            cb(if (res == null) "Chưa kết nối được server" else if (res.optBoolean("ok")) null else res.optString("error"))
+        }
+
+    /** Thu hồi tin của mình với mọi người. */
+    fun recallMessage(serverId: Long, cb: (String?) -> Unit) =
+        request("message_recall", JSONObject().put("id", serverId)) { res ->
+            cb(if (res == null) "Chưa kết nối được server" else if (res.optBoolean("ok")) null else res.optString("error"))
+        }
+
+    /** Báo cho người kia mình đang soạn tin (typing = true) hoặc đã dừng. */
+    fun sendTyping(target: String?, typing: Boolean) {
+        emit("typing", roomPayload(target).put("typing", typing))
+    }
+
+    /** Báo đã xem tới tin lastId. */
+    fun markRead(target: String?, lastId: Long) {
+        if (lastId > 0) emit("mark_read", roomPayload(target).put("lastId", lastId))
+    }
+
+    /** Ai đã xem tới tin nào: cb(map tên -> id tin), null nếu mất kết nối. */
+    fun getReads(target: String?, cb: (Map<String, Long>?) -> Unit) =
+        request("get_reads", roomPayload(target)) { res ->
+            val reads = res?.optJSONObject("reads")
+            if (reads == null) cb(null)
+            else cb(reads.keys().asSequence().associateWith { reads.optLong(it) })
+        }
+
+    /**
+     * Tải tin cũ hơn beforeId từ server và lưu vào SQLite.
+     * sinceId > 0: tải hết các tin từ sinceId tới beforeId. cb(số tin tải được, còn tin cũ hơn không),
+     * cb(-1, true) nếu mất kết nối.
+     */
+    fun loadHistory(target: String?, beforeId: Long, sinceId: Long = 0L, cb: (Int, Boolean) -> Unit) =
+        request("load_history", roomPayload(target).put("beforeId", beforeId).put("sinceId", sinceId)) { res ->
+            if (res == null) return@request cb(-1, true)
+            val list = res.optJSONArray("messages") ?: JSONArray()
+            thread {
+                for (i in 0 until list.length()) list.optJSONObject(i)?.let { saveMessage(it, isHistory = true) }
+                mainHandler.post { cb(list.length(), res.optBoolean("hasMore")) }
+            }
+        }
+
+    /** Một ảnh / video / tệp đã gửi trong cuộc trò chuyện. fileName: tên file trên server; name: tên gốc (với tệp). */
+    data class MediaItem(
+        val serverId: Long, val sender: String, val name: String, val fileName: String,
+        val fileSize: Long, val timestamp: Long, val messageType: String
+    )
+
+    /**
+     * Ảnh / video / tệp của cuộc trò chuyện trên server, mới nhất trước, từng trang (id < beforeId).
+     * kind: "media", "image", "video" hoặc "file". cb(null, _) nếu mất kết nối.
+     */
+    fun listMedia(target: String?, kind: String, beforeId: Long, limit: Int, cb: (List<MediaItem>?, Boolean) -> Unit) =
+        request("list_media", roomPayload(target).put("kind", kind).put("beforeId", beforeId).put("limit", limit)) { res ->
+            val list = res?.optJSONArray("items")
+            if (res == null || list == null || !res.optBoolean("ok")) return@request cb(null, true)
+            cb((0 until list.length()).mapNotNull { i ->
+                val o = list.optJSONObject(i) ?: return@mapNotNull null
+                MediaItem(o.optLong("id"), o.optString("senderName"), o.optString("message"), o.optString("fileName"),
+                    o.optLong("fileSize"), o.optLong("timestamp"), o.optString("messageType"))
+            }, res.optBoolean("hasMore"))
+        }
+
+    data class SearchResult(val serverId: Long, val sender: String, val message: String, val timestamp: Long, val messageType: String)
+
+    /** Tìm tin trong cuộc trò chuyện trên server. cb(null) nếu mất kết nối. */
+    fun searchMessages(target: String?, query: String, cb: (List<SearchResult>?) -> Unit) =
+        request("search_messages", roomPayload(target).put("query", query)) { res ->
+            val list = res?.optJSONArray("messages") ?: return@request cb(null)
+            cb((0 until list.length()).mapNotNull { i ->
+                val o = list.optJSONObject(i) ?: return@mapNotNull null
+                SearchResult(o.optLong("id"), o.optString("senderName"), o.optString("message"),
+                    o.optLong("timestamp"), o.optString("messageType", "text"))
+            })
+        }
+
+    fun setTypingListener(listener: ((String, String, Boolean) -> Unit)?) {
+        typingListener = listener
+    }
+
+    fun setReadListener(listener: ((String, String, Long) -> Unit)?) {
+        readListener = listener
+    }
+
+    /** Hiện thông báo khi có tin mới của người khác mà mình không đang mở cuộc trò chuyện đó. */
+    private fun maybeNotify(msg: IncomingMessage) {
+        val context = appContext ?: return
+        if (msg.senderName == username || msg.messageType == "system") return
+        if (msg.roomKey(username) == activeRoomKey) return
+        ChatNotifier.showMessage(context, username, msg)
+    }
+
+    /** Một người có đang online không, và lần cuối online. */
+    fun userByName(name: String): RemoteUser? = users.firstOrNull { it.username == name }
 
     /**
      * Gửi ảnh/GIF: chép ảnh vào bộ nhớ của app (GIF giữ nguyên để còn chuyển động, ảnh thường
@@ -398,7 +655,7 @@ object SocketManager {
                     val myId = db.getOrCreateUserId(username)
                     val roomId = roomIdFor(db, myId, target)
                     val label = if (ext == "gif") "[GIF]" else "[Ảnh]"
-                    db.insertPendingMessage(myId, roomId, label, clientId, target ?: "", "image", file.path)
+                    db.insertPendingMessage(myId, roomId, label, clientId, target ?: "", "image", file.path, file.length())
                 }
                 Pair(flushOutbox(), null)
             } catch (e: Exception) {
@@ -448,14 +705,16 @@ object SocketManager {
 
     /** Lưu 1 tin từ server vào SQLite (bỏ qua nếu đã có). */
     @Synchronized
-    private fun saveMessage(data: JSONObject): IncomingMessage? {
+    private fun saveMessage(data: JSONObject, isHistory: Boolean = false): IncomingMessage? {
         val db = dbHelper ?: return null
         val serverId = data.optLong("id", -1L)
         val roomType = data.optString("roomType", "public")
         val sender = data.optString("senderName", "")
         val target = data.optString("target", "")
         val text = data.optString("message", "")
-        if (serverId < 0 || sender.isEmpty() || text.isEmpty()) return null
+        val recalled = data.optBoolean("recalled", false)
+        // Tin đã thu hồi có nội dung rỗng
+        if (serverId < 0 || sender.isEmpty() || (text.isEmpty() && !recalled)) return null
 
         // Với tin nhắn riêng: người còn lại là người gửi, trừ khi chính mình gửi
         val partner = if (sender == username) target else sender
@@ -481,13 +740,23 @@ object SocketManager {
                     if (src.exists()) src.renameTo(MediaLoader.cacheFile(appContext!!, fileName))
                 }
             }
-            db.insertServerMessage(senderId, roomId, text, serverId, createdAt, clientId, messageType, fileName)
-            saveLastId(serverId)
+            db.insertServerMessage(
+                senderId, roomId, text, serverId, createdAt, clientId, messageType, fileName,
+                data.optLong("fileSize", 0L), data.optBoolean("edited", false), recalled
+            )
+            // Tin cũ tải khi cuộn lên không làm thay đổi mốc đồng bộ
+            if (!isHistory) {
+                saveLastId(serverId)
+                saveLastUpdate(data.optLong("updatedAt", 0L))
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Không lưu được tin nhắn: ${e.message}")
             return null
         }
-        return IncomingMessage(roomType, partner, sender, text, data.optLong("groupId"))
+        return IncomingMessage(
+            roomType, partner, sender, if (recalled) "Tin nhắn đã được thu hồi" else text,
+            data.optLong("groupId"), serverId, data.optString("messageType", "text")
+        )
     }
 
     private fun handleUsers(raw: Any?) {
@@ -510,7 +779,8 @@ object SocketManager {
                 username = name,
                 online = o.optBoolean("online"),
                 friendship = o.optString("friendship", "none"),
-                avatarVersion = o.optLong("avatarVersion", 0L)
+                avatarVersion = o.optLong("avatarVersion", 0L),
+                lastSeen = o.optLong("lastSeen", 0L)
             )
         }
         return result

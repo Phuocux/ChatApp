@@ -48,7 +48,7 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent"
                 app:shapeAppearanceOverlay="@style/CircleImage"
-                app:strokeColor="#145A00"
+                app:strokeColor="@color/brand_primary"
                 app:strokeWidth="2.5dp" />
 
             <View

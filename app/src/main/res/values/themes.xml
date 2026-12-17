@@ -7,6 +7,48 @@
 
     <style name="Theme.HelloHAU" parent="Base.Theme.HelloHAU">
         <item name="android:windowAnimationStyle">@null</item>
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorSecondary">@color/brand_light</item>
+        <!-- Mọi hộp thoại (xác nhận, nhập địa chỉ server...) dùng góc bo tròn và màu xanh của app -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.HelloHAU.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.HelloHAU.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="shapeAppearanceOverlay">@style/DialogShape</item>
+    </style>
+
+    <style name="DialogShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
+    </style>
+
+    <style name="RoundedMedia">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
+    </style>
+
+    <!-- Bảng chọn trượt từ dưới lên (đính kèm, thao tác với tin nhắn) có góc bo tròn -->
+    <style name="RoundedBottomSheet" parent="Theme.Material3.Light.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/RoundedBottomSheetStyle</item>
+    </style>
+
+    <style name="RoundedBottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/white</item>
+        <item name="shapeAppearanceOverlay">@style/RoundedBottomSheetShape</item>
+    </style>
+
+    <style name="RoundedBottomSheetShape">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">24dp</item>
+        <item name="cornerSizeTopRight">24dp</item>
+    </style>
+
+    <style name="FullscreenViewer" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@color/black</item>
     </style>
 
     <style name="CircleImage">

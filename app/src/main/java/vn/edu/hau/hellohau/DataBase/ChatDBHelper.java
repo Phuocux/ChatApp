@@ -12,7 +12,7 @@ import java.util.List;
 public class ChatDBHelper extends SQLiteOpenHelper {
 
     private static final String DB_NAME = "chat.db";
-    private static final int DB_VERSION = 4;
+    private static final int DB_VERSION = 5;
 
     public ChatDBHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -52,6 +52,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE)");
         createServerIdIndex(db);
         createClientIdIndex(db);
+        addV5Columns(db);
 
         db.execSQL("CREATE TABLE friendships (" +
                 "id INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -92,6 +93,18 @@ public class ChatDBHelper extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE messages ADD COLUMN pending_target TEXT");
             createClientIdIndex(db);
         }
+        if (oldVersion < 5) {
+            addV5Columns(db);
+        }
+    }
+
+    // Bản 5: sửa / thu hồi tin, dung lượng tệp, tin gửi lỗi, đã xem tới đâu (để đếm tin chưa đọc)
+    private static void addV5Columns(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE messages ADD COLUMN edited INTEGER DEFAULT 0");
+        db.execSQL("ALTER TABLE messages ADD COLUMN recalled INTEGER DEFAULT 0");
+        db.execSQL("ALTER TABLE messages ADD COLUMN file_size INTEGER DEFAULT 0");
+        db.execSQL("ALTER TABLE messages ADD COLUMN send_failed INTEGER DEFAULT 0");
+        db.execSQL("ALTER TABLE rooms ADD COLUMN last_read_id INTEGER DEFAULT 0");
     }
 
     // client_id: mã app tạo cho tin gửi đi, dùng cho hàng chờ gửi (outbox)
@@ -239,8 +252,30 @@ public class ChatDBHelper extends SQLiteOpenHelper {
     public synchronized long insertServerMessage(long userId, long roomId, String content,
                                                  long serverId, String createdAt, String clientId,
                                                  String messageType, String fileName) {
+        return insertServerMessage(userId, roomId, content, serverId, createdAt, clientId,
+                messageType, fileName, 0, false, false);
+    }
+
+    /**
+     * Như trên, kèm dung lượng tệp và trạng thái sửa / thu hồi.
+     * Tin đã có (trùng server_id) thì cập nhật nội dung: dùng khi tin bị sửa hoặc thu hồi.
+     */
+    public synchronized long insertServerMessage(long userId, long roomId, String content,
+                                                 long serverId, String createdAt, String clientId,
+                                                 String messageType, String fileName, long fileSize,
+                                                 boolean edited, boolean recalled) {
         String type = messageType == null || messageType.isEmpty() ? "text" : messageType;
         String file = fileName == null || fileName.isEmpty() ? null : fileName;
+        ContentValues change = new ContentValues();
+        change.put("content", content);
+        change.put("edited", edited ? 1 : 0);
+        change.put("recalled", recalled ? 1 : 0);
+        change.put("file_name", file);
+        change.put("file_size", fileSize);
+        if (getWritableDatabase().update("messages", change, "server_id = ?",
+                new String[]{String.valueOf(serverId)}) > 0) {
+            return -1;
+        }
         // Tin của chính mình đang nằm trong hàng chờ: đánh dấu là đã gửi thay vì thêm dòng mới
         if (clientId != null && !clientId.isEmpty()) {
             ContentValues sent = new ContentValues();
@@ -249,6 +284,8 @@ public class ChatDBHelper extends SQLiteOpenHelper {
             sent.putNull("pending_target");
             sent.put("message_type", type);
             sent.put("file_name", file); // tên file trên server thay cho đường dẫn trên máy
+            sent.put("file_size", fileSize);
+            sent.put("send_failed", 0);
             int updated = getWritableDatabase().updateWithOnConflict("messages", sent,
                     "client_id = ?", new String[]{clientId}, SQLiteDatabase.CONFLICT_IGNORE);
             if (updated > 0) return -1;
@@ -262,6 +299,9 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         v.put("file_name", file);
         v.put("server_id", serverId);
         v.put("created_at", createdAt);
+        v.put("file_size", fileSize);
+        v.put("edited", edited ? 1 : 0);
+        v.put("recalled", recalled ? 1 : 0);
         return getWritableDatabase().insertWithOnConflict(
                 "messages", null, v, SQLiteDatabase.CONFLICT_IGNORE);
     }
@@ -278,7 +318,15 @@ public class ChatDBHelper extends SQLiteOpenHelper {
     public synchronized long insertPendingMessage(long userId, long roomId, String content,
                                                   String clientId, String pendingTarget,
                                                   String messageType, String localFile) {
+        return insertPendingMessage(userId, roomId, content, clientId, pendingTarget, messageType, localFile, 0);
+    }
+
+    /** Tin ảnh / video / tệp trong hàng chờ, kèm dung lượng file. */
+    public synchronized long insertPendingMessage(long userId, long roomId, String content,
+                                                  String clientId, String pendingTarget,
+                                                  String messageType, String localFile, long fileSize) {
         ContentValues v = new ContentValues();
+        v.put("file_size", fileSize);
         v.put("user_id", userId);
         v.put("room_id", roomId);
         v.put("content", content);
@@ -293,7 +341,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
     public synchronized List<String[]> getPendingMessages(long userId) {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT client_id, pending_target, content, message_type, file_name FROM messages " +
-                "WHERE user_id = ? AND server_id IS NULL AND client_id IS NOT NULL ORDER BY id ASC";
+                "WHERE user_id = ? AND server_id IS NULL AND client_id IS NOT NULL AND send_failed = 0 ORDER BY id ASC";
         try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(userId)})) {
             while (c.moveToNext()) {
                 list.add(new String[]{c.getString(0), c.getString(1), c.getString(2),
@@ -312,31 +360,158 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Lấy tin nhắn của 1 phòng kèm tên người gửi, cũ -> mới. Cột 5 = "1" nếu tin còn chờ gửi. */
-    public List<String[]> getMessages(long roomId) {
+    // Thứ tự tin trong phòng, mới -> cũ: tin chờ gửi trước, rồi theo id trên server
+    // (tin cũ tải về sau vẫn đứng đúng chỗ)
+    private static final String NEWEST_FIRST = "(m.server_id IS NOT NULL), m.server_id DESC, m.id DESC";
+
+    /**
+     * Lấy `limit` tin mới nhất của 1 phòng kèm tên người gửi, xếp cũ -> mới. Mỗi dòng:
+     * 0 username, 1 content, 2 message_type, 3 file_name, 4 created_at (giờ máy),
+     * 5 "1" nếu còn chờ gửi, 6 server_id ("" nếu chưa có), 7 edited, 8 recalled,
+     * 9 file_size, 10 send_failed, 11 client_id
+     */
+    public List<String[]> getMessages(long roomId, int limit) {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT u.username, m.content, m.message_type, m.file_name, datetime(m.created_at, 'localtime'), " +
-                "(m.server_id IS NULL AND m.client_id IS NOT NULL) " +
+                "(m.server_id IS NULL AND m.client_id IS NOT NULL), m.server_id, m.edited, m.recalled, " +
+                "m.file_size, m.send_failed, m.client_id " +
                 "FROM messages m JOIN users u ON u.id = m.user_id " +
-                "WHERE m.room_id = ? ORDER BY m.id ASC";
-        try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(roomId)})) {
+                "WHERE m.room_id = ? ORDER BY " + NEWEST_FIRST + " LIMIT ?";
+        try (Cursor c = getReadableDatabase().rawQuery(sql,
+                new String[]{String.valueOf(roomId), String.valueOf(limit)})) {
             while (c.moveToNext()) {
                 list.add(new String[]{
-                        c.getString(0), c.getString(1), c.getString(2),
-                        c.getString(3), c.getString(4), c.getInt(5) == 1 ? "1" : "0"});
+                        c.getString(0), c.getString(1), c.getString(2), c.getString(3), c.getString(4),
+                        c.getInt(5) == 1 ? "1" : "0",
+                        c.isNull(6) ? "" : String.valueOf(c.getLong(6)),
+                        String.valueOf(c.getInt(7)), String.valueOf(c.getInt(8)),
+                        String.valueOf(c.getLong(9)), String.valueOf(c.getInt(10)), c.getString(11)});
+            }
+        }
+        java.util.Collections.reverse(list);
+        return list;
+    }
+
+    /** Toàn bộ tin của phòng (dùng cho chỗ cũ chưa phân trang). */
+    public List<String[]> getMessages(long roomId) {
+        return getMessages(roomId, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Ảnh / video / tệp đã lên server của phòng có trên máy (dùng khi mất kết nối), mới nhất trước.
+     * Mỗi dòng: 0 server_id, 1 username, 2 content, 3 file_name, 4 file_size, 5 created_at (mili giây), 6 message_type
+     */
+    public List<String[]> getMediaMessages(long roomId, String[] types, long beforeServerId, int limit) {
+        List<String[]> list = new ArrayList<>();
+        StringBuilder in = new StringBuilder();
+        List<String> args = new ArrayList<>();
+        args.add(String.valueOf(roomId));
+        for (int i = 0; i < types.length; i++) {
+            in.append(i == 0 ? "?" : ", ?");
+            args.add(types[i]);
+        }
+        args.add(String.valueOf(beforeServerId));
+        args.add(String.valueOf(limit));
+        String sql = "SELECT m.server_id, u.username, m.content, m.file_name, m.file_size, " +
+                "CAST(strftime('%s', m.created_at) AS INTEGER) * 1000, m.message_type " +
+                "FROM messages m JOIN users u ON u.id = m.user_id " +
+                "WHERE m.room_id = ? AND m.recalled = 0 AND m.server_id IS NOT NULL " +
+                "AND m.file_name IS NOT NULL AND m.file_name != '' AND m.message_type IN (" + in + ") " +
+                "AND m.server_id < ? ORDER BY m.server_id DESC LIMIT ?";
+        try (Cursor c = getReadableDatabase().rawQuery(sql, args.toArray(new String[0]))) {
+            while (c.moveToNext()) {
+                list.add(new String[]{
+                        String.valueOf(c.getLong(0)), c.getString(1), c.getString(2), c.getString(3),
+                        String.valueOf(c.getLong(4)), String.valueOf(c.getLong(5)), c.getString(6)});
             }
         }
         return list;
     }
 
-    /** Lấy tin nhắn mới nhất trong 1 phòng chat. */
+    /** Số tin của phòng đang có trên máy. */
+    public int countMessages(long roomId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*) FROM messages WHERE room_id = ?", new String[]{String.valueOf(roomId)})) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    /** Id trên server của tin cũ nhất trong phòng (0 nếu chưa có). */
+    public long oldestServerId(long roomId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT MIN(server_id) FROM messages WHERE room_id = ? AND server_id IS NOT NULL",
+                new String[]{String.valueOf(roomId)})) {
+            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : 0;
+        }
+    }
+
+    /** Id trên server của tin mới nhất trong phòng (0 nếu chưa có). */
+    public long newestServerId(long roomId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT MAX(server_id) FROM messages WHERE room_id = ?", new String[]{String.valueOf(roomId)})) {
+            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : 0;
+        }
+    }
+
+    /** Số tin tính từ tin có server_id này tới tin mới nhất (để cuộn tới kết quả tìm kiếm). */
+    public int countMessagesFrom(long roomId, long serverId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*) FROM messages WHERE room_id = ? AND (server_id IS NULL OR server_id >= ?)",
+                new String[]{String.valueOf(roomId), String.valueOf(serverId)})) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    /** Có tin với server_id này trên máy chưa. */
+    public boolean hasServerMessage(long serverId) {
+        try (Cursor c = getReadableDatabase().rawQuery(
+                "SELECT 1 FROM messages WHERE server_id = ?", new String[]{String.valueOf(serverId)})) {
+            return c.moveToFirst();
+        }
+    }
+
+    /** Tin gửi lỗi (vd. server không nhận file): không tự gửi lại nữa, chờ người dùng bấm gửi lại. */
+    public synchronized void setSendFailed(String clientId, boolean failed) {
+        ContentValues v = new ContentValues();
+        v.put("send_failed", failed ? 1 : 0);
+        getWritableDatabase().update("messages", v, "client_id = ? AND server_id IS NULL", new String[]{clientId});
+    }
+
+    /** Xoá tin chưa gửi được khỏi hàng chờ. */
+    public synchronized void deletePendingMessage(String clientId) {
+        getWritableDatabase().delete("messages", "client_id = ? AND server_id IS NULL", new String[]{clientId});
+    }
+
+    /** Đã xem tới tin server_id này trong phòng (để đếm tin chưa đọc). */
+    public synchronized void setLastRead(long roomId, long serverId) {
+        getWritableDatabase().execSQL("UPDATE rooms SET last_read_id = MAX(IFNULL(last_read_id, 0), ?) WHERE id = ?",
+                new Object[]{serverId, roomId});
+    }
+
+    /** Số tin người khác gửi mà mình chưa xem trong phòng. */
+    public int countUnread(long roomId, long myUserId) {
+        String sql = "SELECT COUNT(*) FROM messages m JOIN rooms r ON r.id = m.room_id " +
+                "WHERE m.room_id = ? AND m.user_id != ? AND m.server_id > IFNULL(r.last_read_id, 0) " +
+                "AND IFNULL(m.message_type, 'text') != 'system'";
+        try (Cursor c = getReadableDatabase().rawQuery(sql,
+                new String[]{String.valueOf(roomId), String.valueOf(myUserId)})) {
+            return c.moveToFirst() ? c.getInt(0) : 0;
+        }
+    }
+
+    /**
+     * Lấy tin nhắn mới nhất trong 1 phòng chat:
+     * 0 username, 1 content, 2 created_at (giờ máy), 3 message_type, 4 recalled, 5 created_at gốc (UTC)
+     */
     public String[] getLastMessage(long roomId) {
-        String sql = "SELECT u.username, m.content, datetime(m.created_at, 'localtime'), m.message_type " +
+        String sql = "SELECT u.username, m.content, datetime(m.created_at, 'localtime'), m.message_type, " +
+                "m.recalled, m.created_at " +
                 "FROM messages m JOIN users u ON u.id = m.user_id " +
-                "WHERE m.room_id = ? ORDER BY m.id DESC LIMIT 1";
+                "WHERE m.room_id = ? ORDER BY " + NEWEST_FIRST + " LIMIT 1";
         try (Cursor c = getReadableDatabase().rawQuery(sql, new String[]{String.valueOf(roomId)})) {
             if (c.moveToFirst()) {
-                return new String[]{c.getString(0), c.getString(1), c.getString(2), c.getString(3)};
+                return new String[]{c.getString(0), c.getString(1), c.getString(2), c.getString(3),
+                        String.valueOf(c.getInt(4)), c.getString(5)};
             }
         }
         return null;

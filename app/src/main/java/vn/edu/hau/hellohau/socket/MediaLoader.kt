@@ -57,6 +57,66 @@ object MediaLoader {
         }
     }
 
+    /**
+     * Ảnh thu nhỏ (khung hình đầu) của video. ref giống load(): đường dẫn trên máy hoặc tên file trên server.
+     * Với video trên server chỉ đọc phần đầu file qua mạng, không tải cả video.
+     */
+    fun loadVideoThumb(view: ImageView, ref: String) {
+        val key = "thumb:$ref"
+        view.tag = key
+        bitmaps.get(key)?.let {
+            view.setImageBitmap(it)
+            return
+        }
+        view.setImageDrawable(null)
+        val context = view.context.applicationContext
+        executor.execute {
+            val thumbFile = File(File(context.cacheDir, "thumbs").apply { mkdirs() }, ref.substringAfterLast('/') + ".jpg")
+            var bitmap: Bitmap? = if (thumbFile.exists()) BitmapFactory.decodeFile(thumbFile.path) else null
+            if (bitmap == null) {
+                val retriever = android.media.MediaMetadataRetriever()
+                try {
+                    val cached = cacheFile(context, ref)
+                    when {
+                        ref.startsWith("/") -> retriever.setDataSource(ref)
+                        cached.exists() -> retriever.setDataSource(cached.path)
+                        else -> retriever.setDataSource(urlOf(context, ref), HashMap<String, String>())
+                    }
+                    val frame = retriever.getFrameAtTime(0)
+                    if (frame != null) {
+                        val scale = MAX_SIZE.toFloat() / maxOf(frame.width, frame.height)
+                        bitmap = if (scale < 1f) {
+                            Bitmap.createScaledBitmap(frame, (frame.width * scale).toInt(), (frame.height * scale).toInt(), true)
+                        } else frame
+                        thumbFile.outputStream().use { bitmap!!.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+                    }
+                } catch (e: Exception) {
+                    bitmap = null
+                } finally {
+                    try { retriever.release() } catch (e: Exception) {}
+                }
+            }
+            val result = bitmap ?: return@execute
+            bitmaps.put(key, result)
+            mainHandler.post { if (view.tag == key) view.setImageBitmap(result) }
+        }
+    }
+
+    /** Địa chỉ của file trên server. */
+    fun urlOf(context: Context, serverName: String): String {
+        SocketManager.loadServerUrl(context)
+        return "${SocketManager.SERVER_URL}/uploads/$serverName"
+    }
+
+    /** Lấy file về máy (tải từ server nếu chưa có), rồi gọi done(file) trên main thread; null nếu lỗi. */
+    fun fetch(context: Context, ref: String, done: (File?) -> Unit) {
+        val app = context.applicationContext
+        executor.execute {
+            val file = localFile(app, ref)
+            mainHandler.post { done(file) }
+        }
+    }
+
     /** Thư mục đệm cho ảnh đã tải từ server. */
     fun cacheFile(context: Context, serverName: String): File =
         File(File(context.cacheDir, "media").apply { mkdirs() }, serverName)

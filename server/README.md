@@ -6,6 +6,11 @@ Server cho app HelloHAU chạy trên máy tính. Server giữ:
 - **Bạn bè**: lời mời kết bạn và danh sách bạn bè.
 - **Tin nhắn**: phòng chung và tin nhắn riêng. Máy nào đang tắt app thì lúc mở lại sẽ nhận bù các tin bị lỡ.
 - **Ảnh đại diện**: lưu trong thư mục `server/avatars/`, ai cũng xem được.
+- **Ảnh, video, tệp gửi trong tin nhắn**: lưu trong thư mục `server/uploads/`, mỗi file tối đa 50 MB.
+  - Ảnh: jpg, png, gif, webp
+  - Video: mp4, 3gp, webm, mkv, mov (xem được trong app, tua được)
+  - Tệp: pdf, doc, docx, xls, xlsx, ppt, pptx, txt, zip, rar, 7z, mp3, m4a, wav
+- **Đã xem, đang soạn tin, lần cuối online, sửa / thu hồi tin, tìm kiếm tin, tải tin cũ theo trang (30 tin)**.
 
 Dữ liệu nằm trong file `server/chat.db` (SQLite) và thư mục `server/avatars/`, không đưa lên GitHub.
 Xoá chúng là xoá hết tài khoản, tin nhắn và ảnh.
@@ -30,7 +35,10 @@ Cửa sổ chạy server phải để mở suốt lúc dùng app.
 - Điện thoại phải bắt cùng Wi-Fi với máy tính, và mạng không được chặn các thiết bị nói chuyện với nhau.
 - SQLite trên điện thoại chỉ là bản sao tin nhắn để mở app xem được ngay; đăng nhập kiểm tra trên server.
 - Chưa đăng xuất thì mở app vào thẳng Trang chủ, kể cả khi mất mạng.
-- Tin gửi lúc mất mạng nằm trong hàng chờ (hiện "Đang chờ gửi...") và tự gửi khi kết nối lại.
+- Tin gửi lúc mất mạng nằm trong hàng chờ (hiện "Đang gửi...") và tự gửi khi kết nối lại.
+  File bị server từ chối hiện "Gửi lỗi", nhấn giữ để gửi lại hoặc xoá.
+- Máy mới đăng nhập chỉ tải 30 tin mới nhất mỗi cuộc trò chuyện, cuộn lên để tải thêm.
+- App chạy nền (có thông báo nhỏ "HelloHAU đang chạy nền") để vẫn nhận thông báo tin mới khi đã thoát app.
 - Gọi video vẫn dùng Firebase như cũ, không đi qua server này.
 
 ## Cuộc gọi thoại / video

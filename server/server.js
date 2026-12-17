@@ -15,11 +15,43 @@ const DB_FILE = process.env.CHAT_DB || path.join(__dirname, "chat.db");
 const AVATAR_DIR = process.env.AVATAR_DIR || path.join(__dirname, "avatars");
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 fs.mkdirSync(AVATAR_DIR, { recursive: true });
-// Ảnh và GIF gửi trong tin nhắn
+// Ảnh, video và tệp gửi trong tin nhắn
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, "uploads");
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
-const UPLOAD_NAME = /^[a-f0-9]{32}\.(jpg|png|gif|webp)$/;
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+const UPLOAD_NAME = /^[a-f0-9]{32}\.[a-z0-9]{1,5}$/;
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+// Đuôi file được phép gửi, chia theo loại tin nhắn
+const IMAGE_EXT = ["jpg", "png", "gif", "webp"];
+const VIDEO_EXT = ["mp4", "3gp", "webm", "mkv", "mov"];
+const FILE_EXT = [
+  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "txt",
+  "zip", "rar", "7z", "mp3", "m4a", "wav",
+];
+const MIME = {
+  jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp",
+  mp4: "video/mp4", "3gp": "video/3gpp", webm: "video/webm", mkv: "video/x-matroska", mov: "video/quicktime",
+  pdf: "application/pdf", doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  txt: "text/plain; charset=utf-8", zip: "application/zip", rar: "application/vnd.rar",
+  "7z": "application/x-7z-compressed", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav",
+};
+const MEDIA_TYPES = ["image", "video", "file"];
+
+function kindOfFile(fileName) {
+  const ext = String(fileName).split(".").pop();
+  if (IMAGE_EXT.includes(ext)) return "image";
+  if (VIDEO_EXT.includes(ext)) return "video";
+  if (FILE_EXT.includes(ext)) return "file";
+  return null;
+}
+
+// Số tin tải mỗi lần (phân trang)
+const PAGE_SIZE = 30;
 
 // ================= DATABASE =================
 
@@ -67,6 +99,13 @@ addColumnIfMissing("messages", "client_id", "TEXT");
 // message_type: 'text' hoặc 'image' (ảnh/GIF); file_name: tên file trong server/uploads
 addColumnIfMissing("messages", "message_type", "TEXT NOT NULL DEFAULT 'text'");
 addColumnIfMissing("messages", "file_name", "TEXT");
+// Sửa / thu hồi tin: updated_at đổi mỗi khi tin bị sửa hoặc thu hồi, để máy khác tải lại tin đó
+addColumnIfMissing("messages", "edited", "INTEGER NOT NULL DEFAULT 0");
+addColumnIfMissing("messages", "recalled", "INTEGER NOT NULL DEFAULT 0");
+addColumnIfMissing("messages", "updated_at", "INTEGER NOT NULL DEFAULT 0");
+addColumnIfMissing("messages", "file_size", "INTEGER NOT NULL DEFAULT 0");
+// Lần cuối online, để hiện "Hoạt động 5 phút trước"
+addColumnIfMissing("users", "last_seen", "INTEGER NOT NULL DEFAULT 0");
 db.exec(
   "CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_client ON messages(sender, client_id) WHERE client_id IS NOT NULL"
 );
@@ -97,6 +136,15 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_messages_group ON messages(group_id);
   CREATE INDEX IF NOT EXISTS idx_invites_invitee ON group_invites(invitee);
+  -- Đã xem: tin cuối cùng mỗi người đã xem trong từng cuộc trò chuyện
+  -- room_key: 'public', 'group:<id>' hoặc 'dm:<tên nhỏ>:<tên lớn>'
+  CREATE TABLE IF NOT EXISTS room_reads (
+    username TEXT NOT NULL,
+    room_key TEXT NOT NULL,
+    last_read_id INTEGER NOT NULL,
+    PRIMARY KEY (username, room_key)
+  );
+  CREATE INDEX IF NOT EXISTS idx_messages_updated ON messages(updated_at);
 `);
 
 const q = {
@@ -104,7 +152,8 @@ const q = {
   insertUser: db.prepare(
     "INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)"
   ),
-  allUsers: db.prepare("SELECT username, avatar_version FROM users ORDER BY id"),
+  allUsers: db.prepare("SELECT username, avatar_version, last_seen FROM users ORDER BY id"),
+  setLastSeen: db.prepare("UPDATE users SET last_seen = ? WHERE username = ?"),
   setAvatarVersion: db.prepare("UPDATE users SET avatar_version = ? WHERE username = ?"),
   insertSession: db.prepare("INSERT INTO sessions (token, username, created_at) VALUES (?, ?, ?)"),
   sessionByToken: db.prepare("SELECT username FROM sessions WHERE token = ?"),
@@ -112,19 +161,47 @@ const q = {
     "INSERT INTO messages (room_type, sender, target, content, created_at, client_id, message_type, file_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
   ),
   messageByClientId: db.prepare("SELECT * FROM messages WHERE sender = ? AND client_id = ?"),
+  // Tin mới (id > lastId) và tin cũ vừa bị sửa / thu hồi (updated_at > lastUpdate)
   missedMessages: db.prepare(`
     SELECT * FROM messages
-    WHERE id > ? AND (
+    WHERE (id > ? OR updated_at > ?) AND (
       room_type = 'public'
       OR (room_type = 'dm' AND (sender = ? OR target = ?))
       OR (room_type = 'group' AND group_id IN (SELECT group_id FROM group_members WHERE username = ?))
     )
     ORDER BY id LIMIT 5000`),
+  // Máy mới đăng nhập: chỉ gửi 30 tin mới nhất của mỗi cuộc trò chuyện, tin cũ hơn cuộn lên mới tải
+  latestPerRoom: db.prepare(`
+    SELECT * FROM (
+      SELECT m.*, ROW_NUMBER() OVER (
+        PARTITION BY CASE room_type
+          WHEN 'dm' THEN 'dm:' || min(sender, target) || ':' || max(sender, target)
+          WHEN 'group' THEN 'group:' || group_id
+          ELSE 'public' END
+        ORDER BY id DESC) AS rn
+      FROM messages m
+      WHERE room_type = 'public'
+        OR (room_type = 'dm' AND (sender = ? OR target = ?))
+        OR (room_type = 'group' AND group_id IN (SELECT group_id FROM group_members WHERE username = ?))
+    ) WHERE rn <= ${PAGE_SIZE} ORDER BY id`),
+  messageById: db.prepare("SELECT * FROM messages WHERE id = ?"),
+  editMessage: db.prepare("UPDATE messages SET content = ?, edited = 1, updated_at = ? WHERE id = ?"),
+  recallMessage: db.prepare(
+    "UPDATE messages SET content = '', recalled = 1, file_name = NULL, file_size = 0, updated_at = ? WHERE id = ?"
+  ),
+  setFileSize: db.prepare("UPDATE messages SET file_size = ? WHERE id = ?"),
+  maxUpdatedAt: db.prepare("SELECT MAX(updated_at) AS t FROM messages"),
+  readsOfRoom: db.prepare("SELECT username, last_read_id FROM room_reads WHERE room_key = ?"),
+  upsertRead: db.prepare(`
+    INSERT INTO room_reads (username, room_key, last_read_id) VALUES (?, ?, ?)
+    ON CONFLICT(username, room_key) DO UPDATE SET last_read_id = MAX(last_read_id, excluded.last_read_id)`),
   insertGroupMessage: db.prepare(
     "INSERT INTO messages (room_type, sender, target, content, created_at, client_id, message_type, file_name, group_id) VALUES ('group', ?, '', ?, ?, ?, ?, ?, ?)"
   ),
   groupHistory: db.prepare("SELECT * FROM messages WHERE room_type = 'group' AND group_id = ? ORDER BY id"),
-  groupFiles: db.prepare("SELECT file_name FROM messages WHERE room_type = 'group' AND group_id = ? AND message_type = 'image'"),
+  groupFiles: db.prepare(
+    "SELECT file_name FROM messages WHERE room_type = 'group' AND group_id = ? AND message_type IN ('image', 'video', 'file')"
+  ),
   deleteGroupMessages: db.prepare("DELETE FROM messages WHERE room_type = 'group' AND group_id = ?"),
   insertGroup: db.prepare("INSERT INTO chat_groups (name, owner, created_at) VALUES (?, ?, ?)"),
   groupById: db.prepare("SELECT * FROM chat_groups WHERE id = ?"),
@@ -182,6 +259,10 @@ function toClientMessage(row) {
     messageType: row.message_type || "text",
     fileName: row.file_name || "",
     groupId: row.group_id || 0,
+    fileSize: row.file_size || 0,
+    edited: !!row.edited,
+    recalled: !!row.recalled,
+    updatedAt: row.updated_at || 0,
   };
 }
 
@@ -306,17 +387,26 @@ function imageExtension(data) {
   return null;
 }
 
-// POST /api/upload  (header Authorization: Bearer <token>, body: ảnh JPEG/PNG/GIF/WebP)
+// POST /api/upload  (header Authorization: Bearer <token>, X-File-Name: tên file gốc đã encodeURIComponent)
+// Nhận ảnh, video hoặc tệp tài liệu (xem IMAGE_EXT, VIDEO_EXT, FILE_EXT), tối đa 50 MB.
 function handleUpload(req, res) {
   const user = userFromAuthHeader(req);
   if (!user) return sendJson(res, 401, { ok: false, error: "Vui lòng đăng nhập lại" });
+
+  let originalName = "";
+  try {
+    originalName = decodeURIComponent(String(req.headers["x-file-name"] || ""));
+  } catch {
+    originalName = "";
+  }
+  const declaredExt = (originalName.includes(".") ? originalName.split(".").pop() : "").toLowerCase();
 
   const chunks = [];
   let size = 0;
   req.on("data", (chunk) => {
     size += chunk.length;
     if (size > MAX_UPLOAD_BYTES) {
-      sendJson(res, 413, { ok: false, error: "Ảnh quá lớn (tối đa 10 MB)" });
+      sendJson(res, 413, { ok: false, error: "File quá lớn (tối đa 50 MB)" });
       req.destroy();
     } else {
       chunks.push(chunk);
@@ -325,18 +415,24 @@ function handleUpload(req, res) {
   req.on("end", () => {
     if (res.writableEnded) return;
     const data = Buffer.concat(chunks);
-    const ext = imageExtension(data);
-    if (!ext) return sendJson(res, 400, { ok: false, error: "Chỉ gửi được ảnh JPEG, PNG, GIF hoặc WebP" });
+    // Ảnh: nhận diện theo nội dung file. Video / tệp: theo đuôi tên file gốc.
+    let ext = imageExtension(data);
+    if (!ext) {
+      const normalized = declaredExt === "jpeg" ? "jpg" : declaredExt;
+      if (VIDEO_EXT.includes(normalized) || FILE_EXT.includes(normalized)) ext = normalized;
+    }
+    if (!ext) {
+      return sendJson(res, 400, { ok: false, error: "Loại file này không được hỗ trợ" });
+    }
     const fileName = crypto.randomBytes(16).toString("hex") + "." + ext;
     fs.writeFileSync(path.join(UPLOAD_DIR, fileName), data);
-    console.log(`[tải ảnh] ${user.username}: ${fileName} (${Math.round(data.length / 1024)} KB)`);
-    sendJson(res, 200, { ok: true, fileName });
+    const kind = kindOfFile(fileName);
+    console.log(`[tải ${kind}] ${user.username}: ${originalName || fileName} (${Math.round(data.length / 1024)} KB)`);
+    sendJson(res, 200, { ok: true, fileName, kind, size: data.length });
   });
 }
 
-const MIME = { jpg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp" };
-
-// GET /uploads/<file>
+// GET /uploads/<file> — hỗ trợ Range để xem video tua được
 function handleUploadGet(req, res, name) {
   name = name.split("?")[0];
   const file = UPLOAD_NAME.test(name) && path.join(UPLOAD_DIR, name);
@@ -344,10 +440,26 @@ function handleUploadGet(req, res, name) {
     res.writeHead(404);
     return res.end();
   }
-  res.writeHead(200, {
-    "Content-Type": MIME[name.split(".").pop()],
+  const total = fs.statSync(file).size;
+  const headers = {
+    "Content-Type": MIME[name.split(".").pop()] || "application/octet-stream",
     "Cache-Control": "public, max-age=31536000, immutable",
-  });
+    "Accept-Ranges": "bytes",
+  };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers["range"] || "");
+  if (range && total > 0) {
+    let start = range[1] === "" ? total - Number(range[2]) : Number(range[1]);
+    let end = range[1] !== "" && range[2] !== "" ? Number(range[2]) : total - 1;
+    start = Math.max(0, start);
+    end = Math.min(end, total - 1);
+    if (start > end) {
+      res.writeHead(416, { "Content-Range": `bytes */${total}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...headers, "Content-Range": `bytes ${start}-${end}/${total}`, "Content-Length": end - start + 1 });
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, "Content-Length": total });
   fs.createReadStream(file).pipe(res);
 }
 
@@ -410,6 +522,7 @@ function usersFor(me) {
       online: isOnline(u.username),
       friendship: relation.get(u.username) || "none",
       avatarVersion: u.avatar_version,
+      lastSeen: u.last_seen || 0,
     }));
 }
 
@@ -516,11 +629,15 @@ function pushGroupToMembers(groupId) {
 }
 
 /** Lưu và gửi một tin vào nhóm cho mọi thành viên. */
-function sendGroupMessage(groupId, sender, content, { clientId = null, messageType = "text", fileName = null } = {}) {
+function sendGroupMessage(
+  groupId, sender, content, { clientId = null, messageType = "text", fileName = null, fileSize = 0 } = {}
+) {
   const now = Date.now();
   const info = q.insertGroupMessage.run(sender, content, now, clientId, messageType, fileName, groupId);
+  const id = Number(info.lastInsertRowid);
+  if (fileSize) q.setFileSize.run(fileSize, id);
   const msg = toClientMessage({
-    id: Number(info.lastInsertRowid), room_type: "group", sender, target: "", content,
+    id, room_type: "group", sender, target: "", content, file_size: fileSize,
     created_at: now, client_id: clientId, message_type: messageType, file_name: fileName, group_id: groupId,
   });
   for (const m of q.membersOf.all(groupId)) io.to("user:" + m.username).emit("receive_message", msg);
@@ -580,6 +697,77 @@ function deleteGroupIfEmpty(groupId) {
   return true;
 }
 
+// ===== Cuộc trò chuyện: đã xem, đang gõ, sửa / thu hồi, phân trang, tìm kiếm =====
+
+/** Khoá của cuộc trò chuyện, giống nhau ở mọi máy. */
+function roomKeyOf(roomType, a, b, groupId) {
+  if (roomType === "dm") return "dm:" + [a, b].sort().join(":");
+  if (roomType === "group") return "group:" + groupId;
+  return "public";
+}
+
+function roomKeyOfRow(row) {
+  return roomKeyOf(row.room_type, row.sender, row.target, row.group_id);
+}
+
+/**
+ * Cuộc trò chuyện mà `me` yêu cầu, từ data { roomType, target, groupId }.
+ * Trả về null nếu không được xem (vd. không ở trong nhóm).
+ */
+function roomFor(me, data) {
+  const roomType = data && data.roomType;
+  if (roomType === "dm") {
+    const target = String(data.target || "");
+    if (!q.userByName.get(target)) return null;
+    return {
+      key: roomKeyOf("dm", me, target),
+      where: "room_type = 'dm' AND ((sender = ? AND target = ?) OR (sender = ? AND target = ?))",
+      params: [me, target, target, me],
+      audience: ["user:" + me, "user:" + target],
+    };
+  }
+  if (roomType === "group") {
+    const groupId = Number(data.groupId);
+    if (!q.isMember.get(groupId, me)) return null;
+    return {
+      key: roomKeyOf("group", "", "", groupId),
+      where: "room_type = 'group' AND group_id = ?",
+      params: [groupId],
+      audience: q.membersOf.all(groupId).map((m) => "user:" + m.username),
+    };
+  }
+  return { key: "public", where: "room_type = 'public'", params: [], audience: ["public"] };
+}
+
+/** Những người / phòng socket nhận được một tin đã lưu. */
+function audienceOfRow(row) {
+  if (row.room_type === "dm") return ["user:" + row.sender, "user:" + row.target];
+  if (row.room_type === "group") return q.membersOf.all(row.group_id).map((m) => "user:" + m.username);
+  return ["public"];
+}
+
+function emitTo(rooms, event, payload) {
+  if (!rooms.length) return;
+  let target = io.to(rooms[0]);
+  for (const r of rooms.slice(1)) target = target.to(r);
+  target.emit(event, payload);
+}
+
+/** Người trong cuộc trò chuyện có quyền xem tin này không. */
+function canSee(me, row) {
+  if (!row) return false;
+  if (row.room_type === "dm") return row.sender === me || row.target === me;
+  if (row.room_type === "group") return !!q.isMember.get(row.group_id, me);
+  return true;
+}
+
+// Mốc updated_at luôn tăng, kể cả khi 2 lần sửa trong cùng 1 mili giây
+let lastUpdateStamp = Number((q.maxUpdatedAt.get() || {}).t || 0);
+function nextUpdateStamp() {
+  lastUpdateStamp = Math.max(Date.now(), lastUpdateStamp + 1);
+  return lastUpdateStamp;
+}
+
 // Lời mời quá hạn tự biến mất khỏi danh sách (truy vấn đã lọc theo hạn);
 // mỗi giờ báo lại cho người đang online để danh sách thông báo cập nhật
 setInterval(() => {
@@ -603,9 +791,14 @@ io.on("connection", (socket) => {
       console.log(`[+] ${username} đã kết nối (${socket.handshake.address})`);
     }
 
-    // Gửi bù các tin nhắn máy này chưa nhận được
+    // Gửi bù các tin nhắn máy này chưa nhận được, và các tin cũ đã bị sửa / thu hồi.
+    // Máy chưa có tin nào: chỉ gửi 30 tin mới nhất mỗi cuộc trò chuyện (cuộn lên sẽ tải thêm).
     const lastId = Number((data && data.lastId) || 0);
-    const missed = q.missedMessages.all(lastId, username, username, username).map(toClientMessage);
+    const lastUpdate = Number((data && data.lastUpdate) || 0);
+    const rows = lastId > 0
+      ? q.missedMessages.all(lastId, lastUpdate, username, username, username)
+      : q.latestPerRoom.all(username, username, username);
+    const missed = rows.map(toClientMessage);
     socket.emit("sync_messages", missed);
     if (missed.length) console.log(`    gửi bù ${missed.length} tin cho ${username}`);
 
@@ -752,12 +945,15 @@ io.on("connection", (socket) => {
   socket.on("send_message", (data) => {
     const sender = socket.data.username;
     if (!sender || !data || !data.message) return;
-    const messageType = data.messageType === "image" ? "image" : "text";
-    const fileName = messageType === "image" ? String(data.fileName || "") : null;
-    // Tin ảnh phải trỏ tới file đã tải lên qua /api/upload
-    if (messageType === "image" && (!UPLOAD_NAME.test(fileName) || !fs.existsSync(path.join(UPLOAD_DIR, fileName)))) {
+    const messageType = MEDIA_TYPES.includes(data.messageType) ? data.messageType : "text";
+    const fileName = messageType !== "text" ? String(data.fileName || "") : null;
+    // Tin ảnh / video / tệp phải trỏ tới file đã tải lên qua /api/upload, đúng loại
+    if (messageType !== "text" && (
+      !UPLOAD_NAME.test(fileName) || !fs.existsSync(path.join(UPLOAD_DIR, fileName)) || kindOfFile(fileName) !== messageType
+    )) {
       return;
     }
+    const fileSize = fileName ? fs.statSync(path.join(UPLOAD_DIR, fileName)).size : 0;
     const roomType = data.roomType === "dm" ? "dm" : data.roomType === "group" ? "group" : "public";
     const target = roomType === "dm" ? String(data.target || "") : "";
     if (roomType === "dm" && !q.userByName.get(target)) return;
@@ -776,7 +972,7 @@ io.on("connection", (socket) => {
     if (roomType === "group") {
       // Không còn trong nhóm (đã rời, nhóm đã xoá): bỏ tin, máy gửi sẽ tự dọn
       if (!q.isMember.get(groupId, sender)) return;
-      const msg = sendGroupMessage(groupId, sender, String(data.message), { clientId, messageType, fileName });
+      const msg = sendGroupMessage(groupId, sender, String(data.message), { clientId, messageType, fileName, fileSize });
       console.log(`[nhóm ${groupId}] ${sender}: ${msg.message}`);
       return;
     }
@@ -785,8 +981,10 @@ io.on("connection", (socket) => {
     const info = q.insertMessage.run(
       roomType, sender, target, String(data.message), now, clientId, messageType, fileName
     );
+    if (fileSize) q.setFileSize.run(fileSize, Number(info.lastInsertRowid));
     const msg = toClientMessage({
       id: Number(info.lastInsertRowid),
+      file_size: fileSize,
       room_type: roomType,
       sender,
       target,
@@ -805,6 +1003,128 @@ io.on("connection", (socket) => {
       io.to("public").emit("receive_message", msg);
       console.log(`[public] ${sender}: ${msg.message}${fileName ? " " + fileName : ""}`);
     }
+  });
+
+  // Sửa tin chữ của chính mình. data: { id, message }; ack({ ok, error })
+  socket.on("message_edit", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const row = q.messageById.get(Number(data && data.id));
+    const text = String((data && data.message) || "").trim();
+    if (!me || !row || row.sender !== me) return reply({ ok: false, error: "Không sửa được tin này" });
+    if (row.recalled || row.message_type !== "text") return reply({ ok: false, error: "Chỉ sửa được tin chữ" });
+    if (!text) return reply({ ok: false, error: "Nội dung trống" });
+    q.editMessage.run(text, nextUpdateStamp(), row.id);
+    const updated = toClientMessage(q.messageById.get(row.id));
+    emitTo(audienceOfRow(row), "message_updated", updated);
+    console.log(`[sửa] ${me} sửa tin ${row.id}`);
+    reply({ ok: true });
+  });
+
+  // Thu hồi tin của chính mình (mọi người đều thấy "Tin nhắn đã được thu hồi"). data: { id }
+  socket.on("message_recall", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const row = q.messageById.get(Number(data && data.id));
+    if (!me || !row || row.sender !== me || row.recalled) return reply({ ok: false, error: "Không thu hồi được tin này" });
+    if (row.file_name && UPLOAD_NAME.test(row.file_name)) {
+      fs.rm(path.join(UPLOAD_DIR, row.file_name), { force: true }, () => {});
+    }
+    q.recallMessage.run(nextUpdateStamp(), row.id);
+    const updated = toClientMessage(q.messageById.get(row.id));
+    emitTo(audienceOfRow(row), "message_updated", updated);
+    console.log(`[thu hồi] ${me} thu hồi tin ${row.id}`);
+    reply({ ok: true });
+  });
+
+  // Đang soạn tin. data: { roomType, target, groupId, typing }
+  socket.on("typing", (data) => {
+    const me = socket.data.username;
+    if (!me) return;
+    const room = roomFor(me, data);
+    if (!room) return;
+    const payload = { roomKey: room.key, from: me, typing: !!(data && data.typing) };
+    // Gửi cho người khác trong cuộc trò chuyện, không gửi lại chính mình
+    let target = socket.to(room.audience[0]);
+    for (const r of room.audience.slice(1)) target = target.to(r);
+    target.except("user:" + me).emit("typing", payload);
+  });
+
+  // Đã xem tới tin lastId. data: { roomType, target, groupId, lastId }
+  socket.on("mark_read", (data) => {
+    const me = socket.data.username;
+    if (!me) return;
+    const room = roomFor(me, data);
+    const lastId = Number(data && data.lastId);
+    if (!room || !lastId) return;
+    q.upsertRead.run(me, room.key, lastId);
+    // Phòng chung đông người: không báo đã xem
+    if (room.key !== "public") emitTo(room.audience, "read_update", { roomKey: room.key, username: me, lastId });
+  });
+
+  // Ai đã xem tới đâu trong cuộc trò chuyện. ack({ ok, roomKey, reads: { username: lastId } })
+  socket.on("get_reads", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const room = me && roomFor(me, data);
+    if (!room) return reply({ ok: false });
+    const reads = {};
+    for (const r of q.readsOfRoom.all(room.key)) reads[r.username] = r.last_read_id;
+    reply({ ok: true, roomKey: room.key, reads });
+  });
+
+  // Tải tin cũ hơn (cuộn lên). data: { roomType, target, groupId, beforeId, sinceId }
+  // sinceId (tuỳ chọn): tải hết các tin từ sinceId tới beforeId (dùng khi bấm vào kết quả tìm kiếm)
+  socket.on("load_history", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const room = me && roomFor(me, data);
+    if (!room) return reply({ ok: false, messages: [] });
+    const beforeId = Number(data.beforeId) || Number.MAX_SAFE_INTEGER;
+    const sinceId = Number(data.sinceId) || 0;
+    let rows;
+    if (sinceId > 0) {
+      rows = db.prepare(`SELECT * FROM messages WHERE ${room.where} AND id >= ? AND id < ? ORDER BY id LIMIT 1000`)
+        .all(...room.params, sinceId, beforeId);
+    } else {
+      rows = db.prepare(`SELECT * FROM messages WHERE ${room.where} AND id < ? ORDER BY id DESC LIMIT ${PAGE_SIZE}`)
+        .all(...room.params, beforeId).reverse();
+    }
+    reply({ ok: true, messages: rows.map(toClientMessage), hasMore: sinceId > 0 || rows.length === PAGE_SIZE });
+  });
+
+  // Ảnh / video / tệp đã gửi trong cuộc trò chuyện, mới nhất trước, từng trang.
+  // data: { roomType, target, groupId, kind: "media" | "image" | "video" | "file", beforeId, limit }
+  socket.on("list_media", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const room = me && roomFor(me, data);
+    if (!room) return reply({ ok: false, items: [] });
+    const kinds = { media: ["image", "video"], image: ["image"], video: ["video"], file: ["file"] };
+    const types = kinds[data.kind] || kinds.media;
+    const beforeId = Number(data.beforeId) || Number.MAX_SAFE_INTEGER;
+    const limit = Math.min(Math.max(Number(data.limit) || PAGE_SIZE, 1), 60);
+    const rows = db.prepare(`
+      SELECT * FROM messages WHERE ${room.where}
+        AND recalled = 0 AND file_name IS NOT NULL AND file_name != ''
+        AND message_type IN (${types.map(() => "?").join(", ")}) AND id < ?
+      ORDER BY id DESC LIMIT ?`).all(...room.params, ...types, beforeId, limit);
+    reply({ ok: true, items: rows.map(toClientMessage), hasMore: rows.length === limit });
+  });
+
+  // Tìm tin nhắn trong cuộc trò chuyện. data: { roomType, target, groupId, query }
+  socket.on("search_messages", (data, ack) => {
+    const me = socket.data.username;
+    const reply = typeof ack === "function" ? ack : () => {};
+    const room = me && roomFor(me, data);
+    const text = String((data && data.query) || "").trim();
+    if (!room || !text) return reply({ ok: false, messages: [] });
+    const like = "%" + text.replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+    const rows = db.prepare(`
+      SELECT * FROM messages WHERE ${room.where}
+        AND recalled = 0 AND message_type IN ('text', 'file') AND content LIKE ? ESCAPE '\\'
+      ORDER BY id DESC LIMIT 50`).all(...room.params, like);
+    reply({ ok: true, messages: rows.map(toClientMessage) });
   });
 
   // data: { target, action: "request" | "cancel" | "accept" }
@@ -841,6 +1161,7 @@ io.on("connection", (socket) => {
       if (c.callerSocket === socket.id || c.calleeSocket === socket.id) endCall(c, "disconnected");
     }
     onlineCount.set(username, Math.max(0, (onlineCount.get(username) || 1) - 1));
+    if (!isOnline(username)) q.setLastSeen.run(Date.now(), username);
     console.log(`[-] ${username} đã ngắt kết nối`);
     pushUsersToAll();
   });

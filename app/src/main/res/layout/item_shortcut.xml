@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Một ô trong danh sách Shortcut (cuộc trò chuyện đã ghim, hoặc nút "+" ở ô đầu) -->
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="72dp"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackgroundBorderless"
+    android:paddingHorizontal="4dp"
+    android:paddingVertical="4dp">
+
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/imgShortcutAvatar"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:padding="1dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/avatar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:shapeAppearanceOverlay="@style/CircleImage"
+        app:strokeColor="@color/brand_primary"
+        app:strokeWidth="2dp" />
+
+    <!-- Nút "+" (chỉ hiện ở ô đầu tiên) -->
+    <ImageView
+        android:id="@+id/imgShortcutAdd"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:background="@drawable/bg_shortcut_add"
+        android:contentDescription="Ghim cuộc trò chuyện"
+        android:padding="16dp"
+        android:src="@drawable/ic_add"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/brand_primary" />
+
+    <View
+        android:id="@+id/viewShortcutOnline"
+        android:layout_width="14dp"
+        android:layout_height="14dp"
+        android:background="@drawable/bg_online_dot"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@id/imgShortcutAvatar"
+        app:layout_constraintEnd_toEndOf="@id/imgShortcutAvatar" />
+
+    <TextView
+        android:id="@+id/tvShortcutUnread"
+        android:layout_width="wrap_content"
+        android:layout_height="18dp"
+        android:background="@drawable/bg_badge"
+        android:gravity="center"
+        android:minWidth="18dp"
+        android:paddingHorizontal="4dp"
+        android:textColor="@color/white"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@id/imgShortcutAvatar"
+        app:layout_constraintTop_toTopOf="@id/imgShortcutAvatar" />
+
+    <TextView
+        android:id="@+id/tvShortcutName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/text_primary"
+        android:textSize="12sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/imgShortcutAvatar" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nhấn giữ một tin nhắn: Sao chép, Sửa, Thu hồi, Gửi lại, Xoá -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="16dp">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_sheet_handle" />
+
+    <TextView
+        android:id="@+id/tvActionPreview"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_input_rounded"
+        android:ellipsize="end"
+        android:maxLines="3"
+        android:padding="12dp"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/actCopy"
+        style="@style/SheetAction"
+        android:drawableStart="@drawable/ic_copy"
+        android:text="Sao chép" />
+
+    <TextView
+        android:id="@+id/actEdit"
+        style="@style/SheetAction"
+        android:drawableStart="@drawable/ic_edit"
+        android:text="Sửa tin nhắn" />
+
+    <TextView
+        android:id="@+id/actRetry"
+        style="@style/SheetAction"
+        android:drawableStart="@drawable/ic_refresh"
+        android:text="Gửi lại" />
+
+    <TextView
+        android:id="@+id/actRecall"
+        style="@style/SheetAction"
+        android:drawableStart="@drawable/ic_undo"
+        android:drawableTint="@color/status_error"
+        android:text="Thu hồi với mọi người"
+        android:textColor="@color/status_error" />
+
+    <TextView
+        android:id="@+id/actDelete"
+        style="@style/SheetAction"
+        android:drawableStart="@drawable/ic_delete"
+        android:drawableTint="@color/status_error"
+        android:text="Xoá tin chưa gửi"
+        android:textColor="@color/status_error" />
+</LinearLayout>

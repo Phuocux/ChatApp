@@ -64,6 +64,38 @@ object ApiClient {
         null
     }
 
+    /**
+     * Kết quả tải file: fileName = tên file trên server nếu thành công.
+     * rejected = true nếu server từ chối (file quá lớn, sai loại) — gửi lại cũng không được.
+     */
+    data class FileUploadResult(val fileName: String?, val rejected: Boolean = false, val error: String? = null)
+
+    /** Tải ảnh / video / tệp lên server (chạy trên thread nền). originalName: tên file gốc để server biết loại file. */
+    fun uploadFileBlocking(token: String, file: File, originalName: String): FileUploadResult = try {
+        val conn = URL(SocketManager.SERVER_URL + "/api/upload").openConnection() as HttpURLConnection
+        conn.requestMethod = "POST"
+        conn.connectTimeout = 5000
+        conn.readTimeout = 120000
+        conn.doOutput = true
+        conn.setRequestProperty("Content-Type", "application/octet-stream")
+        conn.setRequestProperty("Authorization", "Bearer $token")
+        conn.setRequestProperty("X-File-Name", java.net.URLEncoder.encode(originalName, "UTF-8").replace("+", "%20"))
+        conn.setFixedLengthStreamingMode(file.length())
+        conn.outputStream.use { out -> file.inputStream().use { it.copyTo(out) } }
+        val status = conn.responseCode
+        val text = (if (status == 200) conn.inputStream else conn.errorStream)
+            ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        conn.disconnect()
+        val json = if (text.isNotEmpty()) JSONObject(text) else JSONObject()
+        when {
+            status == 200 -> FileUploadResult(json.optString("fileName").ifEmpty { null })
+            status in 400..499 && status != 401 -> FileUploadResult(null, true, json.optString("error").ifEmpty { null })
+            else -> FileUploadResult(null)
+        }
+    } catch (e: Exception) {
+        FileUploadResult(null)
+    }
+
     data class UploadResult(val ok: Boolean, val avatarVersion: Long = 0L, val error: String? = null)
 
     /** Tải ảnh đại diện (JPEG) lên server để người khác xem được. */

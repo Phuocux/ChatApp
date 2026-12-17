@@ -107,7 +107,7 @@ class LoginActivity : AppCompatActivity() {
             addView(input)
         }
 
-        val dialog = AlertDialog.Builder(this)
+        val dialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
             .setTitle("Địa chỉ server")
             .setMessage("Nhập IP của máy tính đang chạy server (cổng mặc định 3000).")
             .setView(container)

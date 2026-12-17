@@ -1,96 +1,235 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Tin nhắn người khác gửi: ảnh đại diện, tên, nội dung (chữ / ảnh / video / tệp), giờ gửi -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="start"
-    android:orientation="vertical"
-    android:paddingHorizontal="12dp"
-    android:paddingVertical="4dp">
+    android:gravity="bottom"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="64dp"
+    android:paddingVertical="2dp">
 
-    <TextView
-        android:id="@+id/tvSender"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="2dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp"
-        android:textStyle="bold" />
+    <com.google.android.material.imageview.ShapeableImageView
+        android:id="@+id/imgSenderAvatar"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_marginEnd="8dp"
+        android:layout_marginBottom="18dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/avatar"
+        app:shapeAppearanceOverlay="@style/CircleImage" />
 
-    <TextView
-        android:id="@+id/tvMessageBody"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="48dp"
-        android:background="@drawable/bg_message_received"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
-        android:textColor="@color/text_received"
-        android:textSize="15sp" />
-
-    <ImageView
-        android:id="@+id/ivImage"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="48dp"
-        android:adjustViewBounds="true"
-        android:maxWidth="220dp"
-        android:maxHeight="280dp"
-        android:minWidth="80dp"
-        android:minHeight="80dp"
-        android:background="@drawable/bg_khung"
-        android:contentDescription="Ảnh"
-        android:scaleType="fitCenter"
-        android:visibility="gone" />
-
-    <!-- Lời mời vào nhóm: nút Tham gia / Từ chối -->
     <LinearLayout
-        android:id="@+id/layoutInvite"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:orientation="horizontal"
-        android:visibility="gone">
+        android:orientation="vertical">
 
-        <Button
-            android:id="@+id/btnInviteAccept"
+        <TextView
+            android:id="@+id/tvSender"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:layout_marginEnd="8dp"
-            android:backgroundTint="@color/primary_blue"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="0dp"
-            android:text="Tham gia"
-            android:textColor="@color/white"
-            android:textSize="13sp" />
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginBottom="2dp"
+            android:textColor="@color/brand_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/btnInviteDecline"
-            style="?attr/materialButtonOutlinedStyle"
+        <LinearLayout
+            android:id="@+id/layoutBubble"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvMessageBody"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_message_received"
+            android:lineSpacingExtra="2dp"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="0dp"
-            android:text="Từ chối"
+            android:paddingVertical="9dp"
+            android:textColor="@color/text_primary"
+            android:textIsSelectable="false"
+            android:textSize="15sp" />
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/ivImage"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:background="#E4E6EB"
+            android:contentDescription="Ảnh"
+            android:maxWidth="230dp"
+            android:maxHeight="300dp"
+            android:minWidth="120dp"
+            android:minHeight="90dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            app:shapeAppearanceOverlay="@style/RoundedMedia" />
+
+        <FrameLayout
+            android:id="@+id/frameVideo"
+            android:layout_width="220dp"
+            android:layout_height="150dp"
+            android:visibility="gone">
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/ivVideoThumb"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#1C1E21"
+                android:contentDescription="Video"
+                android:scaleType="centerCrop"
+                app:shapeAppearanceOverlay="@style/RoundedMedia" />
+
+            <ImageView
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_play_circle"
+                android:contentDescription="Phát video"
+                android:padding="12dp"
+                android:src="@drawable/ic_play" />
+
+            <TextView
+                android:id="@+id/tvVideoSize"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_date_chip"
+                android:backgroundTint="#99000000"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="2dp"
+                android:textColor="@color/white"
+                android:textSize="11sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/layoutFile"
+            android:layout_width="240dp"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_message_received"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="44dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_file_icon_received">
+
+                <ImageView
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_file"
+                    app:tint="@color/brand_primary" />
+
+                <TextView
+                    android:id="@+id/tvFileExt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="2dp"
+                    android:textAllCaps="true"
+                    android:textColor="@color/brand_primary"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvFileName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="middle"
+                    android:maxLines="2"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFileSize"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="Tải về"
+                android:src="@drawable/ic_download"
+                app:tint="@color/brand_primary" />
+        </LinearLayout>
+        </LinearLayout>
+
+        <!-- Lời mời vào nhóm: nút Tham gia / Từ chối -->
+        <LinearLayout
+            android:id="@+id/layoutInvite"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInviteAccept"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Tham gia"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                app:backgroundTint="@color/brand_primary"
+                app:cornerRadius="20dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInviteDecline"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Từ chối"
+                android:textColor="@color/text_secondary"
+                android:textSize="13sp"
+                app:cornerRadius="20dp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvInviteState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="12sp"
+            android:textStyle="italic"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="11sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/tvInviteState"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp"
-        android:textStyle="italic"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/tvTime"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:textColor="@color/text_secondary"
-        android:textSize="11sp" />
 
 </LinearLayout>

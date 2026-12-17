@@ -57,9 +57,9 @@
                 app:tint="@color/white" />
         </LinearLayout>
 
-        <!-- Online Friends Stories Horizontal List -->
+        <!-- Shortcut: các cuộc trò chuyện đã ghim (ô đầu luôn là nút "+") -->
         <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvStories"
+            android:id="@+id/rvShortcut"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
@@ -67,7 +67,7 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-            tools:listitem="@layout/item_story" />
+            tools:listitem="@layout/item_shortcut" />
 
     </LinearLayout>
 

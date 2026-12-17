@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Tệp tải về để mở bằng app khác -->
+    <cache-path
+        name="shared"
+        path="shared/" />
+    <!-- Ảnh chụp bằng camera trước khi gửi -->
+    <cache-path
+        name="camera"
+        path="camera/" />
+    <!-- Tệp đã tải xuống trên máy Android 9 trở xuống -->
+    <external-files-path
+        name="downloads"
+        path="Download/" />
+</paths>

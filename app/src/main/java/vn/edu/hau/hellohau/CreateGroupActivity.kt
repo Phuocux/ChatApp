@@ -38,9 +38,13 @@ class CreateGroupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.create_group)
+        val bottom = findViewById<View>(R.id.layoutGroupBottom)
+        val bottomPadding = bottom.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainCreateGroup)) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            v.setPadding(bars.left, bars.top, bars.right, 0)
+            // Nút dưới cùng nằm trên thanh điều hướng / bàn phím, nền trắng kéo xuống tận đáy
+            bottom.setPadding(bottom.paddingLeft, bottom.paddingTop, bottom.paddingRight, bottomPadding + bars.bottom)
             insets
         }
         SocketManager.connect(this)
@@ -54,6 +58,7 @@ class CreateGroupActivity : AppCompatActivity() {
         if (groupId != 0L) {
             val group = SocketManager.groupById(groupId)
             findViewById<TextView>(R.id.tvGroupTitle).text = "Mời vào nhóm ${group?.name ?: ""}"
+            findViewById<TextView>(R.id.tvGroupSubtitle).text = "${group?.members?.size ?: 0} thành viên · chọn người để mời thêm"
             etName.visibility = View.GONE
             btnDone.text = "Gửi lời mời"
         }
@@ -138,38 +143,43 @@ class CreateGroupActivity : AppCompatActivity() {
             .filter { query.isEmpty() || it.username.contains(query, ignoreCase = true) }
             .sortedWith(compareBy({ it.friendship != "accepted" }, { it.username.lowercase() }))
         adapter.notifyDataSetChanged()
-        tvSelected.text = if (selected.isEmpty()) "Chưa chọn ai"
-        else "Đã chọn (${selected.size}): ${selected.joinToString(", ")}"
+        tvSelected.text = if (selected.isEmpty()) "Chưa chọn ai · bấm vào một người để chọn"
+        else "Đã chọn ${selected.size} người: ${selected.joinToString(", ")}"
+        findViewById<Button>(R.id.btnCreateGroupDone).let { btn ->
+            val base = if (groupId == 0L) "Tạo nhóm" else "Gửi lời mời"
+            btn.text = if (selected.isEmpty()) base else "$base (${selected.size})"
+        }
     }
 
     private inner class PickAdapter : RecyclerView.Adapter<PickAdapter.Holder>() {
         inner class Holder(v: View) : RecyclerView.ViewHolder(v) {
-            val name: TextView = v.findViewById(R.id.tvFriendName)
-            val status: TextView = v.findViewById(R.id.tvFriendStatus)
-            val online: View = v.findViewById(R.id.viewFriendOnline)
-            val avatar: ImageView = v.findViewById(R.id.imgFriendAvatar)
-            val button: Button = v.findViewById(R.id.btnFriendAction)
+            val name: TextView = v.findViewById(R.id.tvPickName)
+            val status: TextView = v.findViewById(R.id.tvPickStatus)
+            val online: View = v.findViewById(R.id.viewPickOnline)
+            val avatar: ImageView = v.findViewById(R.id.imgPickAvatar)
+            val check: ImageView = v.findViewById(R.id.ivPickCheck)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_friend, parent, false))
+            Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_pick_user, parent, false))
 
         override fun getItemCount() = shown.size
 
         override fun onBindViewHolder(h: Holder, position: Int) {
             val u = shown[position]
             h.name.text = u.username
-            h.status.text = if (u.friendship == "accepted") "Bạn bè" else "Người lạ"
+            h.status.text = (if (u.friendship == "accepted") "Bạn bè" else "Người lạ") +
+                (if (u.online) " · Đang hoạt động" else "")
             h.online.visibility = if (u.online) View.VISIBLE else View.GONE
             AvatarLoader.load(h.avatar, u.username, u.avatarVersion)
             val isSelected = u.username in selected
-            h.button.text = if (isSelected) "✓ Đã chọn" else "Chọn"
-            val toggle = View.OnClickListener {
+            // Ô tròn: xanh có dấu ✓ khi đã chọn
+            h.check.setBackgroundResource(if (isSelected) R.drawable.bg_check_on else R.drawable.bg_check_off)
+            if (isSelected) h.check.setImageResource(R.drawable.ic_check) else h.check.setImageDrawable(null)
+            h.itemView.setOnClickListener {
                 if (!selected.remove(u.username)) selected.add(u.username)
                 refresh()
             }
-            h.button.setOnClickListener(toggle)
-            h.itemView.setOnClickListener(toggle)
         }
     }
 }

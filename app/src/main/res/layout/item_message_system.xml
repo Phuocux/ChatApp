@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/tvSystem"
+<!-- Tin hệ thống (vd. "An đã tham gia nhóm") và dòng ngăn cách theo ngày -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center"
     android:paddingHorizontal="24dp"
-    android:paddingVertical="6dp"
-    android:textColor="@color/text_secondary"
-    android:textSize="12sp" />
+    android:paddingVertical="8dp">
+
+    <TextView
+        android:id="@+id/tvSystem"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_date_chip"
+        android:gravity="center"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:textColor="#65676B"
+        android:textSize="12sp" />
+</FrameLayout>

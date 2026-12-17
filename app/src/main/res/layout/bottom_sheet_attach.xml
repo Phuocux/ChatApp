@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bảng chọn gửi kèm: Ảnh, Video, Tệp, Chụp ảnh -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="24dp">
+
+    <View
+        android:layout_width="36dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_sheet_handle" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="14dp"
+        android:text="Gửi kèm"
+        android:textColor="@color/text_primary"
+        android:textSize="17sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="2dp"
+        android:text="Ảnh, video hoặc tệp tối đa 50 MB"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="8dp">
+
+        <LinearLayout
+            android:id="@+id/optImage"
+            style="@style/AttachOption">
+
+            <ImageView
+                style="@style/AttachIcon"
+                android:background="@drawable/bg_attach_image"
+                android:src="@drawable/ic_image" />
+
+            <TextView
+                style="@style/AttachLabel"
+                android:text="Ảnh / GIF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/optVideo"
+            style="@style/AttachOption">
+
+            <ImageView
+                style="@style/AttachIcon"
+                android:background="@drawable/bg_attach_video"
+                android:src="@drawable/ic_videocam" />
+
+            <TextView
+                style="@style/AttachLabel"
+                android:text="Video" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/optFile"
+            style="@style/AttachOption">
+
+            <ImageView
+                style="@style/AttachIcon"
+                android:background="@drawable/bg_attach_file"
+                android:src="@drawable/ic_file" />
+
+            <TextView
+                style="@style/AttachLabel"
+                android:text="Tệp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/optCamera"
+            style="@style/AttachOption">
+
+            <ImageView
+                style="@style/AttachIcon"
+                android:background="@drawable/bg_attach_camera"
+                android:src="@drawable/ic_camera"
+                app:tint="@color/white" />
+
+            <TextView
+                style="@style/AttachLabel"
+                android:text="Chụp ảnh" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="20dp"
+        android:layout_marginTop="18dp"
+        android:background="@drawable/bg_input_rounded"
+        android:padding="12dp"
+        android:text="Tệp gửi được: PDF, Word, Excel, PowerPoint, TXT, ZIP/RAR/7Z, MP3/M4A/WAV\nVideo: MP4, 3GP, WEBM, MKV, MOV"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp" />
+</LinearLayout>

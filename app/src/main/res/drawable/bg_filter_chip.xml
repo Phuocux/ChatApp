@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nút lọc Tất cả / Ảnh / Video: đang chọn thì nền xanh nhạt, chữ xanh -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/brand_soft" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/chat_background" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</selector>

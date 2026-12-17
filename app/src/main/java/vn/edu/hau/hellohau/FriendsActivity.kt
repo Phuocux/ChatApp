@@ -72,7 +72,7 @@ class FriendsActivity : AppCompatActivity() {
             "none" -> send(friend, "request", "Đã gửi lời mời kết bạn đến ${friend.name}")
             "received_pending" -> send(friend, "accept", "Đã chấp nhận lời mời kết bạn!")
             "sent_pending" -> send(friend, "cancel", "Đã hủy yêu cầu kết bạn")
-            "accepted" -> AlertDialog.Builder(this)
+            "accepted" -> com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
                 .setTitle("Hủy kết bạn")
                 .setMessage("Hủy kết bạn với ${friend.name}?")
                 .setPositiveButton("Hủy kết bạn") { _, _ -> send(friend, "cancel", "Đã hủy kết bạn") }
