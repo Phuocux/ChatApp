@@ -13,11 +13,9 @@ import androidx.core.content.ContextCompat
 import vn.edu.hau.hellohau.LoginActivity
 import vn.edu.hau.hellohau.R
 
-/**
- * Dịch vụ chạy nền giữ kết nối Socket.IO, để vẫn nhận tin và hiện thông báo khi đã thoát app.
- * Android bắt buộc dịch vụ chạy nền phải có một thông báo cố định ("HelloHAU đang kết nối").
- * Bắt đầu sau khi đăng nhập (HomeActivity), dừng khi đăng xuất.
- */
+// Dịch vụ chạy nền giữ kết nối Socket.IO, để vẫn nhận tin và hiện thông báo khi đã thoát app.
+// Android bắt buộc dịch vụ chạy nền phải có một thông báo cố định ("HelloHAU đang kết nối").
+// Bắt đầu sau khi đăng nhập (HomeActivity), dừng khi đăng xuất.
 class ChatService : Service() {
 
     companion object {

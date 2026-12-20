@@ -17,12 +17,10 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-/**
- * Hiện ảnh/GIF trong tin nhắn.
- * ref là đường dẫn file trên máy (tin đang chờ gửi) hoặc tên file trên server (GET /uploads/<tên>).
- * Ảnh tải về được lưu trong bộ nhớ đệm của app, nên lần sau và lúc mất mạng vẫn xem được.
- * GIF động chạy được từ Android 9 trở lên; máy cũ hơn chỉ hiện khung hình đầu.
- */
+// Hiện ảnh/GIF trong tin nhắn.
+// ref là đường dẫn file trên máy (tin đang chờ gửi) hoặc tên file trên server (GET /uploads/<tên>).
+// Ảnh tải về được lưu trong bộ nhớ đệm của app, nên lần sau và lúc mất mạng vẫn xem được.
+// GIF động chạy được từ Android 9 trở lên; máy cũ hơn chỉ hiện khung hình đầu.
 object MediaLoader {
 
     private const val MAX_SIZE = 1024 // cạnh dài tối đa khi giải mã, đủ cho khung chat
@@ -57,10 +55,8 @@ object MediaLoader {
         }
     }
 
-    /**
-     * Ảnh thu nhỏ (khung hình đầu) của video. ref giống load(): đường dẫn trên máy hoặc tên file trên server.
-     * Với video trên server chỉ đọc phần đầu file qua mạng, không tải cả video.
-     */
+    // Ảnh thu nhỏ (khung hình đầu) của video. ref giống load(): đường dẫn trên máy hoặc tên file trên server.
+    // Với video trên server chỉ đọc phần đầu file qua mạng, không tải cả video.
     fun loadVideoThumb(view: ImageView, ref: String) {
         val key = "thumb:$ref"
         view.tag = key
@@ -102,13 +98,13 @@ object MediaLoader {
         }
     }
 
-    /** Địa chỉ của file trên server. */
+    // Địa chỉ của file trên server.
     fun urlOf(context: Context, serverName: String): String {
         SocketManager.loadServerUrl(context)
         return "${SocketManager.SERVER_URL}/uploads/$serverName"
     }
 
-    /** Lấy file về máy (tải từ server nếu chưa có), rồi gọi done(file) trên main thread; null nếu lỗi. */
+    // Lấy file về máy (tải từ server nếu chưa có), rồi gọi done(file) trên main thread; null nếu lỗi.
     fun fetch(context: Context, ref: String, done: (File?) -> Unit) {
         val app = context.applicationContext
         executor.execute {
@@ -117,7 +113,7 @@ object MediaLoader {
         }
     }
 
-    /** Thư mục đệm cho ảnh đã tải từ server. */
+    // Thư mục đệm cho ảnh đã tải từ server.
     fun cacheFile(context: Context, serverName: String): File =
         File(File(context.cacheDir, "media").apply { mkdirs() }, serverName)
 

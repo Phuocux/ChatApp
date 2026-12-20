@@ -23,15 +23,13 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 
-/**
- * Kết nối Socket.IO tới server chạy trên máy tính trong mạng LAN (thư mục server/).
- *
- * - Tài khoản, bạn bè và tin nhắn được lưu trên server.
- * - SQLite trên máy chỉ giữ bản sao tin nhắn để mở app là xem được ngay.
- * - Mỗi lần kết nối, app gửi id tin nhắn cuối cùng đã có, server gửi bù các tin bị lỡ.
- * - Tin gửi đi luôn vào hàng chờ (SQLite) trước, có mạng thì gửi, mất mạng thì gửi khi kết nối lại.
- * - Phiên đăng nhập và danh sách người dùng được lưu lại để mở app khi mất mạng vẫn vào được.
- */
+// Kết nối Socket.IO tới server chạy trên máy tính trong mạng LAN (thư mục server/).
+//
+// - Tài khoản, bạn bè và tin nhắn được lưu trên server.
+// - SQLite trên máy chỉ giữ bản sao tin nhắn để mở app là xem được ngay.
+// - Mỗi lần kết nối, app gửi id tin nhắn cuối cùng đã có, server gửi bù các tin bị lỡ.
+// - Tin gửi đi luôn vào hàng chờ (SQLite) trước, có mạng thì gửi, mất mạng thì gửi khi kết nối lại.
+// - Phiên đăng nhập và danh sách người dùng được lưu lại để mở app khi mất mạng vẫn vào được.
 object SocketManager {
 
     private const val TAG = "SocketManager"
@@ -42,27 +40,25 @@ object SocketManager {
     const val DEFAULT_SERVER_URL = "http://10.42.54.158:3000"
     const val DEFAULT_PORT = 3000
 
-    /** Địa chỉ server đang dùng, vd. "http://192.168.1.5:3000". Đọc từ SharedPreferences. */
+    // Địa chỉ server đang dùng, vd. "http://192.168.1.5:3000". Đọc từ SharedPreferences.
     @Volatile
     var SERVER_URL: String = DEFAULT_SERVER_URL
         private set
 
-    /** Đọc địa chỉ server đã lưu. Gọi ở màn hình đầu tiên và trước khi kết nối. */
+    // Đọc địa chỉ server đã lưu. Gọi ở màn hình đầu tiên và trước khi kết nối.
     fun loadServerUrl(context: Context) {
         SERVER_URL = prefs(context).getString("server_url", null) ?: DEFAULT_SERVER_URL
     }
 
-    /** Lưu địa chỉ server mới và ngắt kết nối cũ (nếu có). */
+    // Lưu địa chỉ server mới và ngắt kết nối cũ (nếu có).
     fun setServerUrl(context: Context, url: String) {
         prefs(context).edit().putString("server_url", url).apply()
         if (url != SERVER_URL) disconnect()
         SERVER_URL = url
     }
 
-    /**
-     * Chuẩn hoá địa chỉ người dùng nhập: "192.168.1.5", "192.168.1.5:3000" hoặc
-     * "http://192.168.1.5:3000" đều thành "http://192.168.1.5:3000". Sai định dạng thì trả về null.
-     */
+    // Chuẩn hoá địa chỉ người dùng nhập: "192.168.1.5", "192.168.1.5:3000" hoặc
+    // "http://192.168.1.5:3000" đều thành "http://192.168.1.5:3000". Sai định dạng thì trả về null.
     fun normalizeServerUrl(input: String): String? {
         var text = input.trim().removeSuffix("/")
         if (text.isEmpty()) return null
@@ -91,7 +87,7 @@ object SocketManager {
         val messageType: String = "text",
         val isUpdate: Boolean = false // tin cũ vừa bị sửa / thu hồi
     ) {
-        /** Khoá cuộc trò chuyện, giống server (xem roomKeyOf trong server.js). */
+        // Khoá cuộc trò chuyện, giống server (xem roomKeyOf trong server.js).
         fun roomKey(me: String): String = when (roomType) {
             "dm" -> SocketManager.dmKey(me, partner)
             "group" -> "group:$groupId"
@@ -101,14 +97,14 @@ object SocketManager {
 
     fun dmKey(a: String, b: String): String = "dm:" + listOf(a, b).sorted().joinToString(":")
 
-    /** Khoá cuộc trò chuyện của một đích gửi (null = phòng chung, tên người, "#group:<id>"). */
+    // Khoá cuộc trò chuyện của một đích gửi (null = phòng chung, tên người, "#group:<id>").
     fun roomKeyOf(target: String?): String = when {
         target.isNullOrEmpty() -> "public"
         target.startsWith(GROUP_PREFIX) -> "group:" + target.removePrefix(GROUP_PREFIX)
         else -> dmKey(username, target)
     }
 
-    /** Tên tài khoản đang đăng nhập. */
+    // Tên tài khoản đang đăng nhập.
     val myName: String get() = username
 
     data class RemoteGroup(val id: Long, val name: String, val owner: String, val members: List<String>)
@@ -122,21 +118,21 @@ object SocketManager {
         val expiresAt: Long
     )
 
-    /** Hàng chờ lưu đích gửi dạng chuỗi: "" = phòng chung, tên người = nhắn riêng, "#group:<id>" = nhóm. */
+    // Hàng chờ lưu đích gửi dạng chuỗi: "" = phòng chung, tên người = nhắn riêng, "#group:<id>" = nhóm.
     private const val GROUP_PREFIX = "#group:"
     fun groupTarget(groupId: Long) = "$GROUP_PREFIX$groupId"
 
-    /** Các nhóm mình đang ở. */
+    // Các nhóm mình đang ở.
     @Volatile
     var groups: List<RemoteGroup> = emptyList()
         private set
 
-    /** Lời mời vào nhóm còn hạn. */
+    // Lời mời vào nhóm còn hạn.
     @Volatile
     var invites: List<GroupInvite> = emptyList()
         private set
 
-    /** Số thông báo chưa xử lý: lời mời kết bạn + lời mời vào nhóm. */
+    // Số thông báo chưa xử lý: lời mời kết bạn + lời mời vào nhóm.
     fun noticeCount(): Int = users.count { it.friendship == "received_pending" } + invites.size
 
     data class RemoteUser(
@@ -147,12 +143,12 @@ object SocketManager {
         val lastSeen: Long = 0L  // lần cuối online (mili giây), 0 = chưa biết
     )
 
-    /** Người dùng khác trên server, cập nhật mỗi khi server gửi "users". */
+    // Người dùng khác trên server, cập nhật mỗi khi server gửi "users".
     @Volatile
     var users: List<RemoteUser> = emptyList()
         private set
 
-    /** Phiên bản ảnh đại diện của chính mình (0 = chưa có). */
+    // Phiên bản ảnh đại diện của chính mình (0 = chưa có).
     @Volatile
     var myAvatarVersion: Long = 0L
         private set
@@ -174,10 +170,10 @@ object SocketManager {
     // Đã xem: (roomKey, người xem, id tin cuối đã xem)
     private var readListener: ((String, String, Long) -> Unit)? = null
 
-    /** Cuộc trò chuyện đang mở trên màn hình (không hiện thông báo cho tin của nó). */
+    // Cuộc trò chuyện đang mở trên màn hình (không hiện thông báo cho tin của nó).
     @Volatile
     var activeRoomKey: String? = null
-    // ================= PHIÊN ĐĂNG NHẬP =================
+    // PHIÊN ĐĂNG NHẬP
 
     fun saveSession(context: Context, username: String, token: String) {
         prefs(context).edit().putString("username", username).putString("token", token).apply()
@@ -221,9 +217,9 @@ object SocketManager {
         if (time > lastUpdate()) prefs?.edit()?.putLong("lastUpdate_${SERVER_URL}_$username", time)?.apply()
     }
 
-    // ================= KẾT NỐI =================
+    // KẾT NỐI
 
-    /** Kết nối bằng phiên đã lưu lúc đăng nhập. Gọi nhiều lần cũng không sao. */
+    // Kết nối bằng phiên đã lưu lúc đăng nhập. Gọi nhiều lần cũng không sao.
     fun connect(context: Context) {
         val p = prefs(context)
         val oldUrl = SERVER_URL
@@ -345,7 +341,7 @@ object SocketManager {
 
     fun isConnected(): Boolean = socket?.connected() == true
 
-    /** Gửi một sự kiện lên server; false nếu đang mất kết nối. */
+    // Gửi một sự kiện lên server; false nếu đang mất kết nối.
     fun emit(event: String, data: JSONObject): Boolean {
         val s = socket ?: return false
         if (!s.connected()) return false
@@ -353,14 +349,12 @@ object SocketManager {
         return true
     }
 
-    // ================= GỬI =================
+    // GỬI
 
-    /**
-     * Gửi tin vào phòng chung (target = null) hoặc nhắn riêng cho target.
-     * Tin được lưu vào hàng chờ trong SQLite rồi mới gửi, nên mất mạng cũng không mất tin:
-     * khi kết nối lại, các tin trong hàng chờ tự được gửi.
-     * Trả về true nếu đang có kết nối (tin được gửi ngay), false nếu tin phải chờ.
-     */
+    // Gửi tin vào phòng chung (target = null) hoặc nhắn riêng cho target.
+    // Tin được lưu vào hàng chờ trong SQLite rồi mới gửi, nên mất mạng cũng không mất tin:
+    // khi kết nối lại, các tin trong hàng chờ tự được gửi.
+    // Trả về true nếu đang có kết nối (tin được gửi ngay), false nếu tin phải chờ.
     fun sendMessage(target: String?, message: String): Boolean {
         val db = dbHelper ?: return false
         synchronized(this) {
@@ -370,17 +364,17 @@ object SocketManager {
         return flushOutbox()
     }
 
-    /** Phòng SQLite trên máy ứng với đích gửi (xem GROUP_PREFIX). */
+    // Phòng SQLite trên máy ứng với đích gửi (xem GROUP_PREFIX).
     private fun roomIdFor(db: ChatDBHelper, myId: Long, target: String?): Long = when {
         target.isNullOrEmpty() -> PUBLIC_ROOM_ID
         target.startsWith(GROUP_PREFIX) -> db.getOrCreateGroupRoomId(target.removePrefix(GROUP_PREFIX).toLong())
         else -> db.getOrCreatePrivateRoomId(myId, db.getOrCreateUserId(target))
     }
 
-    /** Phòng SQLite của một nhóm (tạo nếu chưa có). */
+    // Phòng SQLite của một nhóm (tạo nếu chưa có).
     fun groupRoomId(groupId: Long): Long = dbHelper?.getOrCreateGroupRoomId(groupId) ?: -1L
 
-    /** Gửi tất cả tin trong hàng chờ. Server bỏ qua tin trùng nhờ clientId. */
+    // Gửi tất cả tin trong hàng chờ. Server bỏ qua tin trùng nhờ clientId.
     @Synchronized
     private fun flushOutbox(): Boolean {
         val s = socket ?: return false
@@ -429,10 +423,10 @@ object SocketManager {
 
     private val uploading = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    /** Các loại tin có kèm file. */
+    // Các loại tin có kèm file.
     val MEDIA_TYPES = setOf("image", "video", "file")
 
-    /** Phần chung của mọi yêu cầu về một cuộc trò chuyện: { roomType, target, groupId }. */
+    // Phần chung của mọi yêu cầu về một cuộc trò chuyện: { roomType, target, groupId }.
     private fun roomPayload(target: String?): JSONObject = JSONObject().apply {
         val t = target.orEmpty()
         when {
@@ -446,21 +440,19 @@ object SocketManager {
         put("target", t)
     }
 
-    /** Gửi lại một tin bị lỗi. */
+    // Gửi lại một tin bị lỗi.
     fun retryMessage(clientId: String) {
         dbHelper?.setSendFailed(clientId, false)
         flushOutbox()
     }
 
-    /** Xoá một tin chưa gửi được. */
+    // Xoá một tin chưa gửi được.
     fun deletePending(clientId: String) {
         dbHelper?.deletePendingMessage(clientId)
     }
 
-    /**
-     * Gửi video hoặc tệp tài liệu: chép file vào bộ nhớ của app, cho vào hàng chờ, gửi khi có mạng.
-     * kind = "video" hoặc "file". done() chạy trên main thread.
-     */
+    // Gửi video hoặc tệp tài liệu: chép file vào bộ nhớ của app, cho vào hàng chờ, gửi khi có mạng.
+    // kind = "video" hoặc "file". done() chạy trên main thread.
     fun sendFile(context: Context, target: String?, uri: Uri, kind: String, done: (sentNow: Boolean, error: String?) -> Unit) {
         val appContext = context.applicationContext
         val db = dbHelper ?: return done(false, "Chưa đăng nhập")
@@ -528,31 +520,31 @@ object SocketManager {
         return name to size
     }
 
-    // ================= SỬA / THU HỒI / ĐANG GÕ / ĐÃ XEM / PHÂN TRANG / TÌM KIẾM =================
+    // SỬA / THU HỒI / ĐANG GÕ / ĐÃ XEM / PHÂN TRANG / TÌM KIẾM
 
-    /** Sửa tin chữ của mình. cb(null) nếu thành công, ngược lại là lỗi. */
+    // Sửa tin chữ của mình. cb(null) nếu thành công, ngược lại là lỗi.
     fun editMessage(serverId: Long, text: String, cb: (String?) -> Unit) =
         request("message_edit", JSONObject().put("id", serverId).put("message", text)) { res ->
             cb(if (res == null) "Chưa kết nối được server" else if (res.optBoolean("ok")) null else res.optString("error"))
         }
 
-    /** Thu hồi tin của mình với mọi người. */
+    // Thu hồi tin của mình với mọi người.
     fun recallMessage(serverId: Long, cb: (String?) -> Unit) =
         request("message_recall", JSONObject().put("id", serverId)) { res ->
             cb(if (res == null) "Chưa kết nối được server" else if (res.optBoolean("ok")) null else res.optString("error"))
         }
 
-    /** Báo cho người kia mình đang soạn tin (typing = true) hoặc đã dừng. */
+    // Báo cho người kia mình đang soạn tin (typing = true) hoặc đã dừng.
     fun sendTyping(target: String?, typing: Boolean) {
         emit("typing", roomPayload(target).put("typing", typing))
     }
 
-    /** Báo đã xem tới tin lastId. */
+    // Báo đã xem tới tin lastId.
     fun markRead(target: String?, lastId: Long) {
         if (lastId > 0) emit("mark_read", roomPayload(target).put("lastId", lastId))
     }
 
-    /** Ai đã xem tới tin nào: cb(map tên -> id tin), null nếu mất kết nối. */
+    // Ai đã xem tới tin nào: cb(map tên -> id tin), null nếu mất kết nối.
     fun getReads(target: String?, cb: (Map<String, Long>?) -> Unit) =
         request("get_reads", roomPayload(target)) { res ->
             val reads = res?.optJSONObject("reads")
@@ -560,11 +552,9 @@ object SocketManager {
             else cb(reads.keys().asSequence().associateWith { reads.optLong(it) })
         }
 
-    /**
-     * Tải tin cũ hơn beforeId từ server và lưu vào SQLite.
-     * sinceId > 0: tải hết các tin từ sinceId tới beforeId. cb(số tin tải được, còn tin cũ hơn không),
-     * cb(-1, true) nếu mất kết nối.
-     */
+    // Tải tin cũ hơn beforeId từ server và lưu vào SQLite.
+    // sinceId > 0: tải hết các tin từ sinceId tới beforeId. cb(số tin tải được, còn tin cũ hơn không),
+    // cb(-1, true) nếu mất kết nối.
     fun loadHistory(target: String?, beforeId: Long, sinceId: Long = 0L, cb: (Int, Boolean) -> Unit) =
         request("load_history", roomPayload(target).put("beforeId", beforeId).put("sinceId", sinceId)) { res ->
             if (res == null) return@request cb(-1, true)
@@ -575,16 +565,14 @@ object SocketManager {
             }
         }
 
-    /** Một ảnh / video / tệp đã gửi trong cuộc trò chuyện. fileName: tên file trên server; name: tên gốc (với tệp). */
+    // Một ảnh / video / tệp đã gửi trong cuộc trò chuyện. fileName: tên file trên server; name: tên gốc (với tệp).
     data class MediaItem(
         val serverId: Long, val sender: String, val name: String, val fileName: String,
         val fileSize: Long, val timestamp: Long, val messageType: String
     )
 
-    /**
-     * Ảnh / video / tệp của cuộc trò chuyện trên server, mới nhất trước, từng trang (id < beforeId).
-     * kind: "media", "image", "video" hoặc "file". cb(null, _) nếu mất kết nối.
-     */
+    // Ảnh / video / tệp của cuộc trò chuyện trên server, mới nhất trước, từng trang (id < beforeId).
+    // kind: "media", "image", "video" hoặc "file". cb(null, _) nếu mất kết nối.
     fun listMedia(target: String?, kind: String, beforeId: Long, limit: Int, cb: (List<MediaItem>?, Boolean) -> Unit) =
         request("list_media", roomPayload(target).put("kind", kind).put("beforeId", beforeId).put("limit", limit)) { res ->
             val list = res?.optJSONArray("items")
@@ -598,7 +586,7 @@ object SocketManager {
 
     data class SearchResult(val serverId: Long, val sender: String, val message: String, val timestamp: Long, val messageType: String)
 
-    /** Tìm tin trong cuộc trò chuyện trên server. cb(null) nếu mất kết nối. */
+    // Tìm tin trong cuộc trò chuyện trên server. cb(null) nếu mất kết nối.
     fun searchMessages(target: String?, query: String, cb: (List<SearchResult>?) -> Unit) =
         request("search_messages", roomPayload(target).put("query", query)) { res ->
             val list = res?.optJSONArray("messages") ?: return@request cb(null)
@@ -617,7 +605,7 @@ object SocketManager {
         readListener = listener
     }
 
-    /** Hiện thông báo khi có tin mới của người khác mà mình không đang mở cuộc trò chuyện đó. */
+    // Hiện thông báo khi có tin mới của người khác mà mình không đang mở cuộc trò chuyện đó.
     private fun maybeNotify(msg: IncomingMessage) {
         val context = appContext ?: return
         if (msg.senderName == username || msg.messageType == "system") return
@@ -625,13 +613,11 @@ object SocketManager {
         ChatNotifier.showMessage(context, username, msg)
     }
 
-    /** Một người có đang online không, và lần cuối online. */
+    // Một người có đang online không, và lần cuối online.
     fun userByName(name: String): RemoteUser? = users.firstOrNull { it.username == name }
 
-    /**
-     * Gửi ảnh/GIF: chép ảnh vào bộ nhớ của app (GIF giữ nguyên để còn chuyển động, ảnh thường
-     * được thu nhỏ), cho vào hàng chờ, rồi gửi khi có mạng. done() chạy trên main thread.
-     */
+    // Gửi ảnh/GIF: chép ảnh vào bộ nhớ của app (GIF giữ nguyên để còn chuyển động, ảnh thường
+    // được thu nhỏ), cho vào hàng chờ, rồi gửi khi có mạng. done() chạy trên main thread.
     fun sendImage(context: Context, target: String?, uri: Uri, done: (sentNow: Boolean, error: String?) -> Unit) {
         val appContext = context.applicationContext
         val db = dbHelper ?: return done(false, "Chưa đăng nhập")
@@ -679,7 +665,7 @@ object SocketManager {
         }
     }
 
-    /** action: "request" (kết bạn), "accept" (chấp nhận), "cancel" (huỷ lời mời / huỷ kết bạn). */
+    // action: "request" (kết bạn), "accept" (chấp nhận), "cancel" (huỷ lời mời / huỷ kết bạn).
     fun friendAction(target: String, action: String): Boolean {
         val s = socket ?: return false
         if (!s.connected()) return false
@@ -687,7 +673,7 @@ object SocketManager {
         return true
     }
 
-    // ================= LẮNG NGHE (gọi trên main thread) =================
+    // LẮNG NGHE (GỌI TRÊN MAIN THREAD)
 
     fun setMessageListener(listener: ((IncomingMessage?) -> Unit)?) {
         messageListener = listener
@@ -701,9 +687,9 @@ object SocketManager {
         authErrorListener = listener
     }
 
-    // ================= XỬ LÝ DỮ LIỆU TỪ SERVER =================
+    // XỬ LÝ DỮ LIỆU TỪ SERVER
 
-    /** Lưu 1 tin từ server vào SQLite (bỏ qua nếu đã có). */
+    // Lưu 1 tin từ server vào SQLite (bỏ qua nếu đã có).
     @Synchronized
     private fun saveMessage(data: JSONObject, isHistory: Boolean = false): IncomingMessage? {
         val db = dbHelper ?: return null
@@ -827,7 +813,7 @@ object SocketManager {
         return result
     }
 
-    /** Gửi yêu cầu có phản hồi; cb chạy trên main thread với kết quả của server (null nếu mất kết nối). */
+    // Gửi yêu cầu có phản hồi; cb chạy trên main thread với kết quả của server (null nếu mất kết nối).
     private fun request(event: String, data: JSONObject, cb: (JSONObject?) -> Unit) {
         val s = socket
         if (s == null || !s.connected()) {

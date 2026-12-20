@@ -8,10 +8,8 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import vn.edu.hau.hellohau.socket.AvatarLoader
 
-/**
- * Danh sách ngang Shortcut: ô đầu tiên luôn là nút "+", sau đó là các cuộc trò chuyện đã ghim
- * (đã được xếp theo tin mới nhất trước khi truyền vào).
- */
+// Danh sách ngang Shortcut: ô đầu tiên luôn là nút "+", sau đó là các cuộc trò chuyện đã ghim
+// (đã được xếp theo tin mới nhất trước khi truyền vào).
 class ShortcutAdapter(
     private val pinned: List<ConversationItem>,
     private val onAddClick: () -> Unit,

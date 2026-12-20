@@ -16,11 +16,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import vn.edu.hau.hellohau.socket.AvatarLoader
 
-/**
- * Bottom sheet chọn cuộc trò chuyện để ghim lên Shortcut.
- * Hiện mọi cuộc trò chuyện (đã ghim được chọn sẵn và đứng đầu), có tìm kiếm theo tên,
- * chọn / bỏ chọn nhiều cuộc rồi bấm "Xong" để lưu một lần.
- */
+// Bottom sheet chọn cuộc trò chuyện để ghim lên Shortcut.
+// Hiện mọi cuộc trò chuyện (đã ghim được chọn sẵn và đứng đầu), có tìm kiếm theo tên,
+// chọn / bỏ chọn nhiều cuộc rồi bấm "Xong" để lưu một lần.
 class PinPickerSheet(
     private val activity: Activity,
     private val owner: String,
@@ -28,7 +26,7 @@ class PinPickerSheet(
     private val onSaved: () -> Unit
 ) {
     private val initialKeys = ShortcutStore.pinned(activity, owner)
-    /** Cuộc đã ghim lên đầu (giữ thứ tự cũ trong từng phần). */
+    // Cuộc đã ghim lên đầu (giữ thứ tự cũ trong từng phần).
     private val all: List<ConversationItem> =
         conversations.filter { ShortcutStore.keyOf(it) in initialKeys } +
             conversations.filter { ShortcutStore.keyOf(it) !in initialKeys }

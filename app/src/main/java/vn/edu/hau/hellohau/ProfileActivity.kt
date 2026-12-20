@@ -90,12 +90,12 @@ class ProfileActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** Ảnh đại diện của mình lấy từ server (đã lưu đệm trên máy). */
+    // Ảnh đại diện của mình lấy từ server (đã lưu đệm trên máy).
     private fun loadSavedAvatar() {
         AvatarLoader.load(imgProfileAvatar, currentUsername, SocketManager.myAvatarVersion)
     }
 
-    /** Thu nhỏ ảnh vừa chọn rồi tải lên server để người khác cũng thấy. */
+    // Thu nhỏ ảnh vừa chọn rồi tải lên server để người khác cũng thấy.
     private fun uploadAvatar(uri: Uri) {
         val jpeg = try {
             val original = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }

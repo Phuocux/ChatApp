@@ -9,13 +9,11 @@ import org.json.JSONObject
 import vn.edu.hau.hellohau.CallActivity
 import vn.edu.hau.hellohau.IncomingCallActivity
 
-/**
- * Quản lý cuộc gọi thoại / video qua server LAN.
- *
- * App không chạy ngầm, nên cuộc gọi đến chỉ hiện khi app đang mở:
- * - đang ở bất kỳ màn hình nào của app -> hiện ngay màn hình cuộc gọi đến (Nghe / Từ chối);
- * - mở app trong lúc người kia vẫn đang gọi -> server báo lại, màn hình cuộc gọi đến hiện lên.
- */
+// Quản lý cuộc gọi thoại / video qua server LAN.
+//
+// App không chạy ngầm, nên cuộc gọi đến chỉ hiện khi app đang mở:
+// - đang ở bất kỳ màn hình nào của app -> hiện ngay màn hình cuộc gọi đến (Nghe / Từ chối);
+// - mở app trong lúc người kia vẫn đang gọi -> server báo lại, màn hình cuộc gọi đến hiện lên.
 object CallManager {
 
     val SERVER_EVENTS = listOf(
@@ -24,7 +22,7 @@ object CallManager {
 
     data class IncomingCall(val callId: String, val from: String, val video: Boolean)
 
-    /** Màn hình đang theo dõi một cuộc gọi (CallActivity hoặc IncomingCallActivity). */
+    // Màn hình đang theo dõi một cuộc gọi (CallActivity hoặc IncomingCallActivity).
     interface Listener {
         fun onRinging(online: Boolean) {}
         fun onAccepted() {}
@@ -32,7 +30,7 @@ object CallManager {
         fun onEnded(reason: String)
     }
 
-    /** Cuộc gọi đến đang đổ chuông (chưa nghe / từ chối). */
+    // Cuộc gọi đến đang đổ chuông (chưa nghe / từ chối).
     var incoming: IncomingCall? = null
         private set
 
@@ -76,12 +74,12 @@ object CallManager {
         }
     }
 
-    // ================= GỬI LÊN SERVER =================
+    // GỬI LÊN SERVER
 
     fun invite(callId: String, target: String, video: Boolean): Boolean =
         SocketManager.emit("call_invite", JSONObject().put("callId", callId).put("target", target).put("video", video))
 
-    /** Người dùng đã bấm Nghe: thôi hiện màn hình cuộc gọi đến. */
+    // Người dùng đã bấm Nghe: thôi hiện màn hình cuộc gọi đến.
     fun takeIncoming(callId: String) {
         if (incoming?.callId == callId) incoming = null
     }
@@ -104,7 +102,7 @@ object CallManager {
         SocketManager.emit("call_signal", JSONObject().put("callId", callId).put("data", data))
     }
 
-    // ================= NHẬN TỪ SERVER (main thread) =================
+    // NHẬN TỪ SERVER (MAIN THREAD)
 
     fun onServerEvent(event: String, data: JSONObject) {
         val callId = data.optString("callId")
@@ -127,7 +125,7 @@ object CallManager {
         }
     }
 
-    /** Mất kết nối server: cuộc gọi đang đổ chuông coi như kết thúc (server cũng tự huỷ). */
+    // Mất kết nối server: cuộc gọi đang đổ chuông coi như kết thúc (server cũng tự huỷ).
     fun onDisconnected() {
         incoming = null
         if (activeCallId != null) listener?.onEnded("disconnected")
@@ -144,7 +142,7 @@ object CallManager {
         })
     }
 
-    /** Lời nhắn hiện cho người dùng khi cuộc gọi kết thúc. */
+    // Lời nhắn hiện cho người dùng khi cuộc gọi kết thúc.
     fun endMessage(reason: String): String = when (reason) {
         "rejected" -> "Người kia đã từ chối cuộc gọi"
         "no_answer" -> "Không có người nghe máy"

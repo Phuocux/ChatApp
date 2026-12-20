@@ -14,17 +14,15 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
-/**
- * Hiện ảnh đại diện của một người dùng, tải từ server (GET /avatars/<tên>).
- * Ảnh được lưu trong bộ nhớ đệm của app theo phiên bản, nên mất mạng vẫn xem được ảnh đã tải.
- */
+// Hiện ảnh đại diện của một người dùng, tải từ server (GET /avatars/<tên>).
+// Ảnh được lưu trong bộ nhớ đệm của app theo phiên bản, nên mất mạng vẫn xem được ảnh đã tải.
 object AvatarLoader {
 
     private val memory = LruCache<String, Bitmap>(50)
     private val executor = Executors.newFixedThreadPool(3)
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    /** version = 0 nghĩa là người đó chưa có ảnh: hiện ảnh mặc định. */
+    // version = 0 nghĩa là người đó chưa có ảnh: hiện ảnh mặc định.
     fun load(view: ImageView, username: String, version: Long) {
         SocketManager.loadServerUrl(view.context)
         val key = "$username@$version"
@@ -49,7 +47,7 @@ object AvatarLoader {
         }
     }
 
-    /** Ghi ảnh vừa chọn vào bộ nhớ đệm để hiện ngay, không cần tải lại từ server. */
+    // Ghi ảnh vừa chọn vào bộ nhớ đệm để hiện ngay, không cần tải lại từ server.
     fun putLocal(cacheDir: File, username: String, version: Long, jpeg: ByteArray) {
         val dir = File(cacheDir, "avatars").apply { mkdirs() }
         removeOldVersions(dir, username)

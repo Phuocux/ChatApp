@@ -7,7 +7,7 @@ import android.widget.ImageButton
 import android.widget.TextView
 import vn.edu.hau.hellohau.socket.SocketManager
 
-/** Thanh menu dưới cùng dùng chung: Chat, Bạn bè, Thông báo (chuông), Cá nhân. */
+// Thanh menu dưới cùng dùng chung: Chat, Bạn bè, Thông báo (chuông), Cá nhân.
 object BottomNav {
 
     enum class Tab { CHAT, FRIENDS, NOTICE, PROFILE }
@@ -38,7 +38,7 @@ object BottomNav {
         }
     }
 
-    /** Số trên chuông: lời mời kết bạn + lời mời vào nhóm đang chờ. */
+    // Số trên chuông: lời mời kết bạn + lời mời vào nhóm đang chờ.
     fun updateBadge(activity: Activity) {
         val badge = activity.findViewById<TextView>(R.id.tvNoticeBadge) ?: return
         val count = SocketManager.noticeCount()

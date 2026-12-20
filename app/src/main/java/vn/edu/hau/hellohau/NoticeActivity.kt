@@ -17,7 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import vn.edu.hau.hellohau.socket.AvatarLoader
 import vn.edu.hau.hellohau.socket.SocketManager
 
-/** Thông báo: lời mời kết bạn và lời mời vào nhóm, mỗi cái có nút Đồng ý / Từ chối. */
+// Thông báo: lời mời kết bạn và lời mời vào nhóm, mỗi cái có nút Đồng ý / Từ chối.
 class NoticeActivity : AppCompatActivity() {
 
     private sealed class Notice {
@@ -92,7 +92,7 @@ class NoticeActivity : AppCompatActivity() {
         }
     }
 
-    /** "còn 2 ngày", "còn 5 giờ"... */
+    // "còn 2 ngày", "còn 5 giờ"...
     private fun remaining(expiresAt: Long): String {
         val hours = (expiresAt - System.currentTimeMillis()) / 3_600_000
         return when {

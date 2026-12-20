@@ -22,7 +22,7 @@ import vn.edu.hau.hellohau.socket.AvatarLoader
 import vn.edu.hau.hellohau.socket.CallManager
 import vn.edu.hau.hellohau.socket.SocketManager
 
-/** Màn hình cuộc gọi đến: đổ chuông, bấm Nghe hoặc Từ chối. */
+// Màn hình cuộc gọi đến: đổ chuông, bấm Nghe hoặc Từ chối.
 class IncomingCallActivity : AppCompatActivity(), CallManager.Listener {
 
     companion object {

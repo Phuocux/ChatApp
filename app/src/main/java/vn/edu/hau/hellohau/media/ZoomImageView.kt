@@ -10,10 +10,8 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import androidx.appcompat.widget.AppCompatImageView
 
-/**
- * ImageView phóng to được: 2 ngón để zoom, kéo để di chuyển, chạm 2 lần để phóng to / thu nhỏ.
- * onSingleTap: chạm 1 lần (dùng để ẩn / hiện thanh công cụ).
- */
+// ImageView phóng to được: 2 ngón để zoom, kéo để di chuyển, chạm 2 lần để phóng to / thu nhỏ.
+// onSingleTap: chạm 1 lần (dùng để ẩn / hiện thanh công cụ).
 class ZoomImageView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
 ) : AppCompatImageView(context, attrs) {
@@ -84,7 +82,7 @@ class ZoomImageView @JvmOverloads constructor(
         fitToView()
     }
 
-    /** Ảnh vừa khít và nằm giữa màn hình. */
+    // Ảnh vừa khít và nằm giữa màn hình.
     fun fitToView() {
         val d = drawable ?: return
         if (width == 0 || height == 0 || d.intrinsicWidth <= 0 || d.intrinsicHeight <= 0) return

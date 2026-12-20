@@ -2,10 +2,8 @@ package vn.edu.hau.hellohau
 
 import android.content.Context
 
-/**
- * Lưu danh sách cuộc trò chuyện được ghim lên Shortcut (trên máy, riêng cho từng tài khoản).
- * Mỗi cuộc trò chuyện có một khoá: "pub" (phòng chung), "g:<id nhóm>" hoặc "u:<tên tài khoản>".
- */
+// Lưu danh sách cuộc trò chuyện được ghim lên Shortcut (trên máy, riêng cho từng tài khoản).
+// Mỗi cuộc trò chuyện có một khoá: "pub" (phòng chung), "g:<id nhóm>" hoặc "u:<tên tài khoản>".
 object ShortcutStore {
     private const val PREFS = "shortcuts"
 
@@ -28,7 +26,7 @@ object ShortcutStore {
     fun unpin(context: Context, owner: String, item: ConversationItem) =
         save(context, owner, pinned(context, owner) - keyOf(item))
 
-    /** Thay toàn bộ danh sách ghim (dùng cho bảng chọn nhiều). */
+    // Thay toàn bộ danh sách ghim (dùng cho bảng chọn nhiều).
     fun setPinned(context: Context, owner: String, keys: Set<String>) = save(context, owner, keys)
 
     private fun save(context: Context, owner: String, keys: Set<String>) =

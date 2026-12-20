@@ -17,7 +17,7 @@ import vn.edu.hau.hellohau.R
 import vn.edu.hau.hellohau.socket.MediaLoader
 import java.io.File
 
-/** Xem video trong app: phát trực tiếp từ server (tua được), hoặc từ file trên máy nếu đã có. */
+// Xem video trong app: phát trực tiếp từ server (tua được), hoặc từ file trên máy nếu đã có.
 class VideoPlayerActivity : AppCompatActivity() {
 
     companion object {

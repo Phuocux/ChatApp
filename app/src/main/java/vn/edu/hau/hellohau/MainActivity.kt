@@ -65,11 +65,11 @@ class MainActivity : AppCompatActivity() {
     private var dmTarget: String? = null // null = phòng chung
     private var groupId: Long = 0L // khác 0: đang ở nhóm chat
 
-    /** Đích gửi tin: null = phòng chung, tên người = nhắn riêng, "#group:<id>" = nhóm. */
+    // Đích gửi tin: null = phòng chung, tên người = nhắn riêng, "#group:<id>" = nhóm.
     private val sendTarget: String?
         get() = if (groupId != 0L) SocketManager.groupTarget(groupId) else dmTarget
 
-    /** Khoá cuộc trò chuyện (giống server), để lọc sự kiện đang gõ / đã xem. */
+    // Khoá cuộc trò chuyện (giống server), để lọc sự kiện đang gõ / đã xem.
     private val roomKey: String
         get() = SocketManager.roomKeyOf(sendTarget)
 
@@ -188,7 +188,7 @@ class MainActivity : AppCompatActivity() {
         setupSearch()
     }
 
-    // ================= THANH TRÊN CÙNG =================
+    // THANH TRÊN CÙNG
 
     private fun setupHeader() {
         val tvChatTitle: TextView = findViewById(R.id.tvChatTitle)
@@ -234,7 +234,7 @@ class MainActivity : AppCompatActivity() {
         updateHeaderStatus()
     }
 
-    /** Dòng trạng thái dưới tên: đang hoạt động / hoạt động X phút trước / đang soạn tin / số thành viên. */
+    // Dòng trạng thái dưới tên: đang hoạt động / hoạt động X phút trước / đang soạn tin / số thành viên.
     private fun updateHeaderStatus() {
         val tvStatus = findViewById<TextView>(R.id.tvChatStatus)
         val dot = findViewById<View>(R.id.viewChatOnline)
@@ -292,7 +292,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ================= Ô NHẬP TIN =================
+    // Ô NHẬP TIN
 
     private fun setupInput() {
         val btnSend: ImageButton = findViewById(R.id.btnSend)
@@ -384,7 +384,7 @@ class MainActivity : AppCompatActivity() {
         updateHeaderStatus()
     }
 
-    // ================= SỬA / THU HỒI / SAO CHÉP =================
+    // SỬA / THU HỒI / SAO CHÉP
 
     private fun showMessageActions(m: ChatMessage) {
         if (m.messageType == "system" || m.messageType == "date" || m.recalled) return
@@ -457,7 +457,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    // ================= GỬI ẢNH / VIDEO / TỆP =================
+    // GỬI ẢNH / VIDEO / TỆP
 
     private fun showAttachSheet() {
         val sheet = BottomSheetDialog(this, R.style.RoundedBottomSheet)
@@ -483,7 +483,7 @@ class MainActivity : AppCompatActivity() {
         sheet.show()
     }
 
-    /** Kết quả chung khi cho ảnh / video / tệp vào hàng chờ gửi. */
+    // Kết quả chung khi cho ảnh / video / tệp vào hàng chờ gửi.
     private fun afterQueued(sentNow: Boolean, error: String?) {
         if (error != null) {
             Toast.makeText(this, error, Toast.LENGTH_LONG).show()
@@ -532,7 +532,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Bấm vào ảnh: xem toàn màn hình. Video: phát trong app. Tệp: tải về và mở. */
+    // Bấm vào ảnh: xem toàn màn hình. Video: phát trong app. Tệp: tải về và mở.
     private fun openMedia(m: ChatMessage) {
         val ref = m.imageRef ?: return
         when (m.messageType) {
@@ -549,7 +549,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ================= TÌM KIẾM =================
+    // TÌM KIẾM
 
     private fun setupSearch() {
         val layoutSearch = findViewById<View>(R.id.layoutSearch)
@@ -606,7 +606,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Cuộn tới tin có id này trên server (tải thêm tin cũ nếu trên máy chưa có) và làm nổi tin đó. */
+    // Cuộn tới tin có id này trên server (tải thêm tin cũ nếu trên máy chưa có) và làm nổi tin đó.
     private fun jumpTo(serverId: Long) {
         if (dbHelper.hasServerMessage(serverId)) {
             pageSize = maxOf(pageSize, dbHelper.countMessagesFrom(currentRoomId, serverId) + 5)
@@ -633,7 +633,7 @@ class MainActivity : AppCompatActivity() {
         handler.postDelayed({ view.background = null }, 1500)
     }
 
-    // ================= GỌI ĐIỆN =================
+    // GỌI ĐIỆN
 
     // Gọi thoại / video cho người đang nhắn riêng (phòng chung thì không gọi được)
     private fun startCall(video: Boolean) {
@@ -653,7 +653,7 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    // ================= VÒNG ĐỜI MÀN HÌNH =================
+    // VÒNG ĐỜI MÀN HÌNH
 
     override fun onResume() {
         super.onResume()
@@ -727,7 +727,7 @@ class MainActivity : AppCompatActivity() {
         super.onPause()
     }
 
-    /** Báo đã xem tới tin mới nhất (cho người gửi thấy "Đã xem") và bỏ đếm tin chưa đọc. */
+    // Báo đã xem tới tin mới nhất (cho người gửi thấy "Đã xem") và bỏ đếm tin chưa đọc.
     private fun markRead() {
         if (!resumed) return
         val newest = dbHelper.newestServerId(currentRoomId)
@@ -736,7 +736,7 @@ class MainActivity : AppCompatActivity() {
         SocketManager.markRead(sendTarget, newest)
     }
 
-    /** Hỏi server ai đã xem tới đâu. */
+    // Hỏi server ai đã xem tới đâu.
     private fun refreshReads() {
         if (dmTarget == null && groupId == 0L) return // phòng chung không hiện đã xem
         SocketManager.getReads(sendTarget) { result ->
@@ -746,9 +746,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // ================= NHÓM =================
+    // NHÓM
 
-    /** Bảng thông tin nhóm: mời thêm người, danh sách thành viên (online, trưởng nhóm), rời nhóm. */
+    // Bảng thông tin nhóm: mời thêm người, danh sách thành viên (online, trưởng nhóm), rời nhóm.
     private fun showGroupMenu() {
         val group = SocketManager.groupById(groupId)
         if (group == null) {
@@ -823,7 +823,7 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    /** Bấm Tham gia / Từ chối trên lời mời vào nhóm trong tin nhắn riêng. */
+    // Bấm Tham gia / Từ chối trên lời mời vào nhóm trong tin nhắn riêng.
     private fun answerInvite(inviteId: Long, accept: Boolean) {
         val invite = SocketManager.invites.firstOrNull { it.id == inviteId }
         SocketManager.respondInvite(inviteId, accept) { res ->
@@ -852,9 +852,9 @@ class MainActivity : AppCompatActivity() {
         rvMessages.scrollToPosition(adapter.itemCount - 1)
     }
 
-    // ================= TẢI TIN NHẮN =================
+    // TẢI TIN NHẮN
 
-    /** Cuộn lên đầu: hiện thêm 30 tin cũ trên máy, hết thì hỏi server. */
+    // Cuộn lên đầu: hiện thêm 30 tin cũ trên máy, hết thì hỏi server.
     private fun loadOlder() {
         if (loadingOlder) return
         val total = dbHelper.countMessages(currentRoomId)
@@ -879,10 +879,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /**
-     * Đọc tin của phòng từ SQLite (tối đa pageSize tin mới nhất), chèn dòng ngăn cách theo ngày.
-     * keepPosition: giữ nguyên tin đang xem (khi vừa thêm tin cũ ở đầu danh sách).
-     */
+    // Đọc tin của phòng từ SQLite (tối đa pageSize tin mới nhất), chèn dòng ngăn cách theo ngày.
+    // keepPosition: giữ nguyên tin đang xem (khi vừa thêm tin cũ ở đầu danh sách).
     private fun loadMessages(scrollToEnd: Boolean = false, keepPosition: Boolean = false) {
         var anchorServerId = 0L
         var anchorOffset = 0
@@ -953,7 +951,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Ghi "✓ Đã gửi" / "✓✓ Đã xem" dưới tin cuối cùng của mình đã lên server. */
+    // Ghi "✓ Đã gửi" / "✓✓ Đã xem" dưới tin cuối cùng của mình đã lên server.
     private fun applyStatuses(notify: Boolean = true) {
         messageList.forEach { it.statusText = "" }
         val last = messageList.lastOrNull { it.isSentByMe && it.serverId > 0 && !it.recalled }
@@ -979,7 +977,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun today(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-    /** "Hôm nay", "Hôm qua", "Thứ Hai, 14/12/2026". */
+    // "Hôm nay", "Hôm qua", "Thứ Hai, 14/12/2026".
     private fun dateLabel(dateKey: String): String {
         val format = SimpleDateFormat("yyyy-MM-dd", Locale.US)
         val date = try { format.parse(dateKey) } catch (e: Exception) { null } ?: return dateKey

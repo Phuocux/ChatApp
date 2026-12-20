@@ -16,11 +16,9 @@ import androidx.recyclerview.widget.RecyclerView
 import vn.edu.hau.hellohau.DataBase.ChatDBHelper
 import vn.edu.hau.hellohau.socket.SocketManager
 
-/**
- * Bạn bè:
- * - list trên: mọi người trên server mà mình chưa kết bạn (lọc theo ô tìm kiếm);
- * - list dưới: bạn bè đã kết bạn (bấm vào để nhắn tin).
- */
+// Bạn bè:
+// - list trên: mọi người trên server mà mình chưa kết bạn (lọc theo ô tìm kiếm);
+// - list dưới: bạn bè đã kết bạn (bấm vào để nhắn tin).
 class FriendsActivity : AppCompatActivity() {
 
     private lateinit var dbHelper: ChatDBHelper
@@ -99,7 +97,7 @@ class FriendsActivity : AppCompatActivity() {
         })
     }
 
-    /** Danh sách tài khoản và trạng thái kết bạn lấy từ server. */
+    // Danh sách tài khoản và trạng thái kết bạn lấy từ server.
     private fun loadFriends() {
         val query = etSearch.text.toString().trim()
         strangers.clear()

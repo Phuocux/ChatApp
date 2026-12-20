@@ -117,9 +117,9 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_server_id ON messages (server_id)");
     }
 
-    // ================= USERS =================
+    // USERS
 
-    /** Trả về id user mới, -1 nếu trùng username hoặc lỗi. */
+    // Trả về id user mới, -1 nếu trùng username hoặc lỗi.
     public long registerUser(String username, String passwordHash) {
         ContentValues v = new ContentValues();
         v.put("username", username);
@@ -127,10 +127,8 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("users", null, v);
     }
 
-    /**
-     * Lấy id của username trong SQLite trên máy, tạo mới nếu chưa có.
-     * Tài khoản thật nằm trên server, bảng users ở đây chỉ để gắn tin nhắn với người gửi.
-     */
+    // Lấy id của username trong SQLite trên máy, tạo mới nếu chưa có.
+    // Tài khoản thật nằm trên server, bảng users ở đây chỉ để gắn tin nhắn với người gửi.
     public synchronized long getOrCreateUserId(String username) {
         try (Cursor c = getReadableDatabase().query("users", new String[]{"id"},
                 "username=?", new String[]{username}, null, null, null)) {
@@ -142,7 +140,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("users", null, v);
     }
 
-    /** Trả về id user nếu đăng nhập đúng, -1 nếu sai. */
+    // Trả về id user nếu đăng nhập đúng, -1 nếu sai.
     public long login(String username, String passwordHash) {
         try (Cursor c = getReadableDatabase().query("users", new String[]{"id"},
                 "username=? AND password=?", new String[]{username, passwordHash},
@@ -151,7 +149,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Lấy danh sách tất cả người dùng trong hệ thống trừ user hiện tại. */
+    // Lấy danh sách tất cả người dùng trong hệ thống trừ user hiện tại.
     public List<String[]> getAllUsersExcept(long currentUserId) {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT id, username FROM users WHERE id != ? ORDER BY id DESC";
@@ -163,9 +161,9 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    // ================= ROOMS =================
+    // ROOMS
 
-    /** Lấy hoặc tạo phòng chat riêng 1-1 giữa 2 người dùng. */
+    // Lấy hoặc tạo phòng chat riêng 1-1 giữa 2 người dùng.
     public synchronized long getOrCreatePrivateRoomId(long user1Id, long user2Id) {
         long minId = Math.min(user1Id, user2Id);
         long maxId = Math.max(user1Id, user2Id);
@@ -184,7 +182,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("rooms", null, v);
     }
 
-    /** Phòng của một nhóm chat (id nhóm trên server), tạo nếu chưa có. */
+    // Phòng của một nhóm chat (id nhóm trên server), tạo nếu chưa có.
     public synchronized long getOrCreateGroupRoomId(long groupId) {
         String roomName = "group_" + groupId;
         try (Cursor c = getReadableDatabase().rawQuery("SELECT id FROM rooms WHERE name = ?", new String[]{roomName})) {
@@ -196,7 +194,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("rooms", null, v);
     }
 
-    /** Phòng của nhóm nếu đã có, -1 nếu chưa có. */
+    // Phòng của nhóm nếu đã có, -1 nếu chưa có.
     public long findGroupRoomId(long groupId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT id FROM rooms WHERE name = ?", new String[]{"group_" + groupId})) {
@@ -204,7 +202,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Xoá tin nhắn và phòng của các nhóm không còn trong danh sách (đã rời hoặc nhóm đã bị xoá). */
+    // Xoá tin nhắn và phòng của các nhóm không còn trong danh sách (đã rời hoặc nhóm đã bị xoá).
     public synchronized void deleteGroupRoomsExcept(java.util.Set<Long> keepGroupIds) {
         SQLiteDatabase db = getWritableDatabase();
         List<Long> toDelete = new ArrayList<>();
@@ -223,7 +221,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Id phòng chat riêng giữa 2 người nếu đã có, -1 nếu chưa có. */
+    // Id phòng chat riêng giữa 2 người nếu đã có, -1 nếu chưa có.
     public long findPrivateRoomId(long user1Id, long user2Id) {
         String roomName = "private_" + Math.min(user1Id, user2Id) + "_" + Math.max(user1Id, user2Id);
         try (Cursor c = getReadableDatabase().rawQuery(
@@ -232,7 +230,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    // ================= MESSAGES =================
+    // MESSAGES
 
     public long insertMessage(long userId, long roomId, String content,
                               String messageType, String fileName) {
@@ -245,10 +243,8 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("messages", null, v);
     }
 
-    /**
-     * Lưu tin nhận từ server. createdAt theo giờ UTC dạng "yyyy-MM-dd HH:mm:ss".
-     * Trả về -1 nếu tin này đã có (trùng server_id).
-     */
+    // Lưu tin nhận từ server. createdAt theo giờ UTC dạng "yyyy-MM-dd HH:mm:ss".
+    // Trả về -1 nếu tin này đã có (trùng server_id).
     public synchronized long insertServerMessage(long userId, long roomId, String content,
                                                  long serverId, String createdAt, String clientId,
                                                  String messageType, String fileName) {
@@ -256,10 +252,8 @@ public class ChatDBHelper extends SQLiteOpenHelper {
                 messageType, fileName, 0, false, false);
     }
 
-    /**
-     * Như trên, kèm dung lượng tệp và trạng thái sửa / thu hồi.
-     * Tin đã có (trùng server_id) thì cập nhật nội dung: dùng khi tin bị sửa hoặc thu hồi.
-     */
+    // Như trên, kèm dung lượng tệp và trạng thái sửa / thu hồi.
+    // Tin đã có (trùng server_id) thì cập nhật nội dung: dùng khi tin bị sửa hoặc thu hồi.
     public synchronized long insertServerMessage(long userId, long roomId, String content,
                                                  long serverId, String createdAt, String clientId,
                                                  String messageType, String fileName, long fileSize,
@@ -306,22 +300,20 @@ public class ChatDBHelper extends SQLiteOpenHelper {
                 "messages", null, v, SQLiteDatabase.CONFLICT_IGNORE);
     }
 
-    /**
-     * Cho tin vào hàng chờ gửi. pendingTarget = "" với phòng chung, = tên người nhận với tin riêng.
-     */
+    // Cho tin vào hàng chờ gửi. pendingTarget = "" với phòng chung, = tên người nhận với tin riêng.
     public synchronized long insertPendingMessage(long userId, long roomId, String content,
                                                   String clientId, String pendingTarget) {
         return insertPendingMessage(userId, roomId, content, clientId, pendingTarget, "text", null);
     }
 
-    /** Tin ảnh trong hàng chờ: localFile là đường dẫn ảnh đã chép vào bộ nhớ của app. */
+    // Tin ảnh trong hàng chờ: localFile là đường dẫn ảnh đã chép vào bộ nhớ của app.
     public synchronized long insertPendingMessage(long userId, long roomId, String content,
                                                   String clientId, String pendingTarget,
                                                   String messageType, String localFile) {
         return insertPendingMessage(userId, roomId, content, clientId, pendingTarget, messageType, localFile, 0);
     }
 
-    /** Tin ảnh / video / tệp trong hàng chờ, kèm dung lượng file. */
+    // Tin ảnh / video / tệp trong hàng chờ, kèm dung lượng file.
     public synchronized long insertPendingMessage(long userId, long roomId, String content,
                                                   String clientId, String pendingTarget,
                                                   String messageType, String localFile, long fileSize) {
@@ -337,7 +329,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return getWritableDatabase().insert("messages", null, v);
     }
 
-    /** Các tin trong hàng chờ, cũ -> mới: {client_id, pending_target, content, message_type, file_name}. */
+    // Các tin trong hàng chờ, cũ -> mới: {client_id, pending_target, content, message_type, file_name}.
     public synchronized List<String[]> getPendingMessages(long userId) {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT client_id, pending_target, content, message_type, file_name FROM messages " +
@@ -351,7 +343,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    /** Đường dẫn ảnh trên máy của một tin đang chờ gửi (null nếu không có). */
+    // Đường dẫn ảnh trên máy của một tin đang chờ gửi (null nếu không có).
     public synchronized String getPendingFile(String clientId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT file_name FROM messages WHERE client_id = ? AND server_id IS NULL",
@@ -364,12 +356,10 @@ public class ChatDBHelper extends SQLiteOpenHelper {
     // (tin cũ tải về sau vẫn đứng đúng chỗ)
     private static final String NEWEST_FIRST = "(m.server_id IS NOT NULL), m.server_id DESC, m.id DESC";
 
-    /**
-     * Lấy `limit` tin mới nhất của 1 phòng kèm tên người gửi, xếp cũ -> mới. Mỗi dòng:
-     * 0 username, 1 content, 2 message_type, 3 file_name, 4 created_at (giờ máy),
-     * 5 "1" nếu còn chờ gửi, 6 server_id ("" nếu chưa có), 7 edited, 8 recalled,
-     * 9 file_size, 10 send_failed, 11 client_id
-     */
+    // Lấy `limit` tin mới nhất của 1 phòng kèm tên người gửi, xếp cũ -> mới. Mỗi dòng:
+    // 0 username, 1 content, 2 message_type, 3 file_name, 4 created_at (giờ máy),
+    // 5 "1" nếu còn chờ gửi, 6 server_id ("" nếu chưa có), 7 edited, 8 recalled,
+    // 9 file_size, 10 send_failed, 11 client_id
     public List<String[]> getMessages(long roomId, int limit) {
         List<String[]> list = new ArrayList<>();
         String sql = "SELECT u.username, m.content, m.message_type, m.file_name, datetime(m.created_at, 'localtime'), " +
@@ -392,15 +382,13 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    /** Toàn bộ tin của phòng (dùng cho chỗ cũ chưa phân trang). */
+    // Toàn bộ tin của phòng (dùng cho chỗ cũ chưa phân trang).
     public List<String[]> getMessages(long roomId) {
         return getMessages(roomId, Integer.MAX_VALUE);
     }
 
-    /**
-     * Ảnh / video / tệp đã lên server của phòng có trên máy (dùng khi mất kết nối), mới nhất trước.
-     * Mỗi dòng: 0 server_id, 1 username, 2 content, 3 file_name, 4 file_size, 5 created_at (mili giây), 6 message_type
-     */
+    // Ảnh / video / tệp đã lên server của phòng có trên máy (dùng khi mất kết nối), mới nhất trước.
+    // Mỗi dòng: 0 server_id, 1 username, 2 content, 3 file_name, 4 file_size, 5 created_at (mili giây), 6 message_type
     public List<String[]> getMediaMessages(long roomId, String[] types, long beforeServerId, int limit) {
         List<String[]> list = new ArrayList<>();
         StringBuilder in = new StringBuilder();
@@ -428,7 +416,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return list;
     }
 
-    /** Số tin của phòng đang có trên máy. */
+    // Số tin của phòng đang có trên máy.
     public int countMessages(long roomId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT COUNT(*) FROM messages WHERE room_id = ?", new String[]{String.valueOf(roomId)})) {
@@ -436,7 +424,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Id trên server của tin cũ nhất trong phòng (0 nếu chưa có). */
+    // Id trên server của tin cũ nhất trong phòng (0 nếu chưa có).
     public long oldestServerId(long roomId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT MIN(server_id) FROM messages WHERE room_id = ? AND server_id IS NOT NULL",
@@ -445,7 +433,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Id trên server của tin mới nhất trong phòng (0 nếu chưa có). */
+    // Id trên server của tin mới nhất trong phòng (0 nếu chưa có).
     public long newestServerId(long roomId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT MAX(server_id) FROM messages WHERE room_id = ?", new String[]{String.valueOf(roomId)})) {
@@ -453,7 +441,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Số tin tính từ tin có server_id này tới tin mới nhất (để cuộn tới kết quả tìm kiếm). */
+    // Số tin tính từ tin có server_id này tới tin mới nhất (để cuộn tới kết quả tìm kiếm).
     public int countMessagesFrom(long roomId, long serverId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT COUNT(*) FROM messages WHERE room_id = ? AND (server_id IS NULL OR server_id >= ?)",
@@ -462,7 +450,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Có tin với server_id này trên máy chưa. */
+    // Có tin với server_id này trên máy chưa.
     public boolean hasServerMessage(long serverId) {
         try (Cursor c = getReadableDatabase().rawQuery(
                 "SELECT 1 FROM messages WHERE server_id = ?", new String[]{String.valueOf(serverId)})) {
@@ -470,25 +458,25 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /** Tin gửi lỗi (vd. server không nhận file): không tự gửi lại nữa, chờ người dùng bấm gửi lại. */
+    // Tin gửi lỗi (vd. server không nhận file): không tự gửi lại nữa, chờ người dùng bấm gửi lại.
     public synchronized void setSendFailed(String clientId, boolean failed) {
         ContentValues v = new ContentValues();
         v.put("send_failed", failed ? 1 : 0);
         getWritableDatabase().update("messages", v, "client_id = ? AND server_id IS NULL", new String[]{clientId});
     }
 
-    /** Xoá tin chưa gửi được khỏi hàng chờ. */
+    // Xoá tin chưa gửi được khỏi hàng chờ.
     public synchronized void deletePendingMessage(String clientId) {
         getWritableDatabase().delete("messages", "client_id = ? AND server_id IS NULL", new String[]{clientId});
     }
 
-    /** Đã xem tới tin server_id này trong phòng (để đếm tin chưa đọc). */
+    // Đã xem tới tin server_id này trong phòng (để đếm tin chưa đọc).
     public synchronized void setLastRead(long roomId, long serverId) {
         getWritableDatabase().execSQL("UPDATE rooms SET last_read_id = MAX(IFNULL(last_read_id, 0), ?) WHERE id = ?",
                 new Object[]{serverId, roomId});
     }
 
-    /** Số tin người khác gửi mà mình chưa xem trong phòng. */
+    // Số tin người khác gửi mà mình chưa xem trong phòng.
     public int countUnread(long roomId, long myUserId) {
         String sql = "SELECT COUNT(*) FROM messages m JOIN rooms r ON r.id = m.room_id " +
                 "WHERE m.room_id = ? AND m.user_id != ? AND m.server_id > IFNULL(r.last_read_id, 0) " +
@@ -499,10 +487,8 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         }
     }
 
-    /**
-     * Lấy tin nhắn mới nhất trong 1 phòng chat:
-     * 0 username, 1 content, 2 created_at (giờ máy), 3 message_type, 4 recalled, 5 created_at gốc (UTC)
-     */
+    // Lấy tin nhắn mới nhất trong 1 phòng chat:
+    // 0 username, 1 content, 2 created_at (giờ máy), 3 message_type, 4 recalled, 5 created_at gốc (UTC)
     public String[] getLastMessage(long roomId) {
         String sql = "SELECT u.username, m.content, datetime(m.created_at, 'localtime'), m.message_type, " +
                 "m.recalled, m.created_at " +
@@ -517,7 +503,7 @@ public class ChatDBHelper extends SQLiteOpenHelper {
         return null;
     }
 
-    // ================= FRIENDSHIPS =================
+    // FRIENDSHIPS
 
     public long sendFriendRequest(long userId, long friendId) {
         ContentValues v = new ContentValues();
@@ -544,13 +530,11 @@ public class ChatDBHelper extends SQLiteOpenHelper {
                         String.valueOf(userId), String.valueOf(friendId)});
     }
 
-    /**
-     * Trả về trạng thái kết bạn:
-     * - "none": Chưa có yêu cầu -> Nút "Kết bạn"
-     * - "sent_pending": Đã gửi yêu cầu kết bạn -> Nút "Hủy kết bạn"
-     * - "received_pending": Nhận được lời mời kết bạn -> Nút "Chấp nhận"
-     * - "accepted": Đã là bạn bè -> Nút "Bạn bè"
-     */
+    // Trả về trạng thái kết bạn:
+    // - "none": Chưa có yêu cầu -> Nút "Kết bạn"
+    // - "sent_pending": Đã gửi yêu cầu kết bạn -> Nút "Hủy kết bạn"
+    // - "received_pending": Nhận được lời mời kết bạn -> Nút "Chấp nhận"
+    // - "accepted": Đã là bạn bè -> Nút "Bạn bè"
     public String getFriendshipStatus(long currentUserId, long targetUserId) {
         String sql = "SELECT user_id, friend_id, status FROM friendships " +
                 "WHERE (user_id=? AND friend_id=?) OR (user_id=? AND friend_id=?)";

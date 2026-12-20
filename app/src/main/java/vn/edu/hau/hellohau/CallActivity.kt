@@ -26,13 +26,11 @@ import vn.edu.hau.hellohau.socket.CallManager
 import vn.edu.hau.hellohau.socket.SocketManager
 import java.util.UUID
 
-/**
- * Màn hình đang gọi (thoại hoặc video). Âm thanh/hình đi thẳng giữa 2 máy bằng WebRTC,
- * server LAN chỉ chuyển tín hiệu kết nối (offer / answer / ICE).
- *
- * Người gọi: gửi lời mời -> chờ bên kia nghe máy -> tạo offer.
- * Người nghe: đã bấm Nghe ở IncomingCallActivity -> chờ offer -> trả answer.
- */
+// Màn hình đang gọi (thoại hoặc video). Âm thanh/hình đi thẳng giữa 2 máy bằng WebRTC,
+// server LAN chỉ chuyển tín hiệu kết nối (offer / answer / ICE).
+//
+// Người gọi: gửi lời mời -> chờ bên kia nghe máy -> tạo offer.
+// Người nghe: đã bấm Nghe ở IncomingCallActivity -> chờ offer -> trả answer.
 class CallActivity : AppCompatActivity(), CallManager.Listener {
 
     companion object {
@@ -171,7 +169,7 @@ class CallActivity : AppCompatActivity(), CallManager.Listener {
         }
     }
 
-    // ================= TÍN HIỆU TỪ SERVER =================
+    // TÍN HIỆU TỪ SERVER
 
     override fun onRinging(online: Boolean) {
         showStatus(if (online) "Đang đổ chuông..." else "Đang gọi... (người kia chưa mở app)")
@@ -220,7 +218,7 @@ class CallActivity : AppCompatActivity(), CallManager.Listener {
         pendingCandidates.clear()
     }
 
-    // ================= WEBRTC =================
+    // WEBRTC
 
     private fun setupWebRtc() {
         val egl = EglBase.create()
@@ -366,7 +364,7 @@ class CallActivity : AppCompatActivity(), CallManager.Listener {
         override fun onSetFailure(error: String?) = showStatus("Lỗi tạo kết nối: $error")
     }
 
-    // ================= NÚT BẤM =================
+    // NÚT BẤM
 
     private fun toggleMute() {
         muted = !muted
@@ -392,7 +390,7 @@ class CallActivity : AppCompatActivity(), CallManager.Listener {
         runOnUiThread { if (connectedAt == 0L) tvStatus.text = text }
     }
 
-    // ================= LOA =================
+    // LOA
 
     // Gọi video mặc định bật loa ngoài, gọi thoại mặc định nghe bằng loa trong
     private fun setupAudio() {

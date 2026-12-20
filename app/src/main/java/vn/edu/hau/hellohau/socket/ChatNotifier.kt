@@ -15,10 +15,8 @@ import vn.edu.hau.hellohau.MainActivity
 import vn.edu.hau.hellohau.R
 import vn.edu.hau.hellohau.DataBase.ChatDBHelper
 
-/**
- * Thông báo tin nhắn mới khi app chạy nền hoặc đang ở màn hình khác.
- * Mỗi cuộc trò chuyện một thông báo; bấm vào mở đúng cuộc trò chuyện đó.
- */
+// Thông báo tin nhắn mới khi app chạy nền hoặc đang ở màn hình khác.
+// Mỗi cuộc trò chuyện một thông báo; bấm vào mở đúng cuộc trò chuyện đó.
 object ChatNotifier {
 
     const val CHANNEL_MESSAGES = "messages"
@@ -44,7 +42,7 @@ object ChatNotifier {
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    /** Nội dung ngắn của tin để hiện trong thông báo / danh sách trò chuyện. */
+    // Nội dung ngắn của tin để hiện trong thông báo / danh sách trò chuyện.
     fun preview(messageType: String, content: String): String = when (messageType) {
         "image" -> if (content == "[GIF]") "Đã gửi một GIF" else "Đã gửi một ảnh"
         "video" -> "Đã gửi một video"
@@ -117,7 +115,7 @@ object ChatNotifier {
         }
     }
 
-    /** Xoá thông báo của một cuộc trò chuyện khi đã mở nó. */
+    // Xoá thông báo của một cuộc trò chuyện khi đã mở nó.
     fun clear(context: Context, roomKey: String) {
         NotificationManagerCompat.from(context).cancel(roomKey.hashCode())
     }

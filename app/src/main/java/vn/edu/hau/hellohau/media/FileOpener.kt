@@ -10,10 +10,10 @@ import vn.edu.hau.hellohau.socket.MediaLoader
 import java.io.File
 import java.util.Locale
 
-/** Mở tệp tài liệu (pdf, docx, xlsx, zip...) bằng app có sẵn trên máy. */
+// Mở tệp tài liệu (pdf, docx, xlsx, zip...) bằng app có sẵn trên máy.
 object FileOpener {
 
-    /** Tải tệp về (nếu chưa có) rồi mở. displayName: tên file gốc, để app khác nhận đúng loại và tên. */
+    // Tải tệp về (nếu chưa có) rồi mở. displayName: tên file gốc, để app khác nhận đúng loại và tên.
     fun open(context: Context, ref: String, displayName: String) {
         Toast.makeText(context, "Đang mở $displayName...", Toast.LENGTH_SHORT).show()
         MediaLoader.fetch(context, ref) { file ->
@@ -46,7 +46,7 @@ object FileOpener {
         }
     }
 
-    /** "1,5 MB", "820 KB". */
+    // "1,5 MB", "820 KB".
     fun formatSize(bytes: Long): String = when {
         bytes <= 0 -> ""
         bytes < 1024 -> "$bytes B"

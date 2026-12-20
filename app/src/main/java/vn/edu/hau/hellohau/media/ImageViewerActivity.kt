@@ -24,7 +24,7 @@ import vn.edu.hau.hellohau.socket.MediaLoader
 import java.io.File
 import kotlin.concurrent.thread
 
-/** Xem ảnh / GIF toàn màn hình: phóng to bằng 2 ngón, chạm 2 lần để zoom, lưu ảnh về máy. */
+// Xem ảnh / GIF toàn màn hình: phóng to bằng 2 ngón, chạm 2 lần để zoom, lưu ảnh về máy.
 class ImageViewerActivity : AppCompatActivity() {
 
     companion object {
@@ -99,7 +99,7 @@ class ImageViewerActivity : AppCompatActivity() {
         return BitmapDrawable(resources, bitmap)
     }
 
-    /** Lưu ảnh vào thư mục Pictures/HelloHAU (Android 10 trở lên). */
+    // Lưu ảnh vào thư mục Pictures/HelloHAU (Android 10 trở lên).
     private fun saveToGallery() {
         val file = loadedFile
         if (file == null) {

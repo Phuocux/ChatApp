@@ -22,11 +22,9 @@ import java.net.URL
 import java.util.Locale
 import java.util.concurrent.Executors
 
-/**
- * Tải tệp trong cuộc trò chuyện xuống máy, vào thư mục Download/HelloHAU (Android 10 trở lên)
- * hoặc thư mục Download riêng của app (Android 9 trở xuống, không cần xin quyền).
- * Nhớ tệp nào đã tải (theo tên file trên server) để lần sau mở thẳng / xoá khỏi máy.
- */
+// Tải tệp trong cuộc trò chuyện xuống máy, vào thư mục Download/HelloHAU (Android 10 trở lên)
+// hoặc thư mục Download riêng của app (Android 9 trở xuống, không cần xin quyền).
+// Nhớ tệp nào đã tải (theo tên file trên server) để lần sau mở thẳng / xoá khỏi máy.
 object FileDownloads {
 
     const val FOLDER = "HelloHAU"
@@ -35,7 +33,7 @@ object FileDownloads {
     private val executor = Executors.newFixedThreadPool(2)
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    /** Tệp đang tải: tên file trên server -> phần trăm (0..100, -1 nếu chưa biết). */
+    // Tệp đang tải: tên file trên server -> phần trăm (0..100, -1 nếu chưa biết).
     private val progress = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
     data class Saved(val uri: Uri, val path: String)
@@ -43,7 +41,7 @@ object FileDownloads {
     fun isDownloading(serverName: String) = progress.containsKey(serverName)
     fun progressOf(serverName: String): Int = progress[serverName] ?: -1
 
-    /** Tệp đã tải xuống máy (null nếu chưa tải, hoặc người dùng đã xoá nó ngoài app). */
+    // Tệp đã tải xuống máy (null nếu chưa tải, hoặc người dùng đã xoá nó ngoài app).
     fun saved(context: Context, serverName: String): Saved? {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val raw = prefs.getString(serverName, null) ?: return null
@@ -63,9 +61,7 @@ object FileDownloads {
         false
     }
 
-    /**
-     * Tải tệp xuống máy. onProgress(%) gọi trên main thread khi đang tải; done(kết quả, lỗi) khi xong.
-     */
+    // Tải tệp xuống máy. onProgress(%) gọi trên main thread khi đang tải; done(kết quả, lỗi) khi xong.
     fun download(
         context: Context, serverName: String, displayName: String,
         onProgress: (Int) -> Unit, done: (Saved?, String?) -> Unit
@@ -98,7 +94,7 @@ object FileDownloads {
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(File(name).extension.lowercase(Locale.ROOT))
             ?: "application/octet-stream"
 
-    /** Đọc tệp (từ bộ nhớ đệm nếu đã xem, không thì tải từ server) và ghi vào thư mục tải xuống. */
+    // Đọc tệp (từ bộ nhớ đệm nếu đã xem, không thì tải từ server) và ghi vào thư mục tải xuống.
     private fun fetchAndSave(context: Context, serverName: String, name: String, onProgress: (Int) -> Unit): Saved {
         val cached = MediaLoader.cacheFile(context, serverName)
         var conn: HttpURLConnection? = null
@@ -181,7 +177,7 @@ object FileDownloads {
         }
     }
 
-    /** Xoá tệp đã tải khỏi máy. */
+    // Xoá tệp đã tải khỏi máy.
     fun delete(context: Context, serverName: String): Boolean {
         val s = saved(context, serverName) ?: return true
         val ok = try {
@@ -194,7 +190,7 @@ object FileDownloads {
         return ok
     }
 
-    /** Mở tệp đã tải bằng app có sẵn trên máy. */
+    // Mở tệp đã tải bằng app có sẵn trên máy.
     fun openFile(context: Context, s: Saved, name: String) {
         val uri = if (s.uri.scheme == "file") {
             FileProvider.getUriForFile(context, context.packageName + ".fileprovider", File(s.uri.path!!))
@@ -210,10 +206,8 @@ object FileDownloads {
         }
     }
 
-    /**
-     * Mở thư mục chứa tệp đã tải trong trình quản lý tệp. Không phải máy nào cũng mở thẳng được thư mục,
-     * khi đó mở danh sách Tải xuống của máy và báo đường dẫn.
-     */
+    // Mở thư mục chứa tệp đã tải trong trình quản lý tệp. Không phải máy nào cũng mở thẳng được thư mục,
+    // khi đó mở danh sách Tải xuống của máy và báo đường dẫn.
     fun openFolder(context: Context, s: Saved) {
         Toast.makeText(context, "Đã lưu tại: ${s.path}", Toast.LENGTH_LONG).show()
         if (Build.VERSION.SDK_INT >= 29) {

@@ -20,11 +20,9 @@ import androidx.recyclerview.widget.RecyclerView
 import vn.edu.hau.hellohau.socket.AvatarLoader
 import vn.edu.hau.hellohau.socket.SocketManager
 
-/**
- * Tạo nhóm mới, hoặc mời thêm người vào nhóm đang có (khi có GROUP_ID).
- * Chọn được cả bạn bè lẫn người chưa kết bạn; mỗi người được chọn nhận một lời mời
- * (hiện trong tin nhắn riêng và mục Thông báo, hết hạn sau 3 ngày).
- */
+// Tạo nhóm mới, hoặc mời thêm người vào nhóm đang có (khi có GROUP_ID).
+// Chọn được cả bạn bè lẫn người chưa kết bạn; mỗi người được chọn nhận một lời mời
+// (hiện trong tin nhắn riêng và mục Thông báo, hết hạn sau 3 ngày).
 class CreateGroupActivity : AppCompatActivity() {
 
     private var groupId = 0L // 0 = tạo nhóm mới
@@ -133,7 +131,7 @@ class CreateGroupActivity : AppCompatActivity() {
         }
     }
 
-    /** Bạn bè lên đầu, rồi tới người khác; bỏ người đã ở trong nhóm. */
+    // Bạn bè lên đầu, rồi tới người khác; bỏ người đã ở trong nhóm.
     private fun refresh() {
         val members = SocketManager.groupById(groupId)?.members.orEmpty().toSet()
         val query = etSearch.text.toString().trim()

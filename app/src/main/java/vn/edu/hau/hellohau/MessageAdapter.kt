@@ -15,16 +15,16 @@ import vn.edu.hau.hellohau.socket.SocketManager
 
 class MessageAdapter(
     private val messages: MutableList<ChatMessage>,
-    /** Lời mời vào nhóm còn chờ trả lời không (còn hạn và chưa xử lý). */
+    // Lời mời vào nhóm còn chờ trả lời không (còn hạn và chưa xử lý).
     private val isInvitePending: (Long) -> Boolean = { false },
     private val onInviteAnswer: (inviteId: Long, accept: Boolean) -> Unit = { _, _ -> },
-    /** Bấm vào ảnh / video / tệp. */
+    // Bấm vào ảnh / video / tệp.
     private val onMediaClick: (ChatMessage) -> Unit = {},
-    /** Nhấn giữ tin nhắn: hiện bảng Sao chép / Sửa / Thu hồi. */
+    // Nhấn giữ tin nhắn: hiện bảng Sao chép / Sửa / Thu hồi.
     private val onMessageLongClick: (ChatMessage) -> Unit = {},
-    /** Bấm vào tin gửi lỗi. */
+    // Bấm vào tin gửi lỗi.
     private val onFailedClick: (ChatMessage) -> Unit = {},
-    /** Phòng chung / nhóm: hiện tên và ảnh người gửi. Nhắn riêng thì không cần. */
+    // Phòng chung / nhóm: hiện tên và ảnh người gửi. Nhắn riêng thì không cần.
     private val showSenderNames: Boolean = true
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -34,7 +34,7 @@ class MessageAdapter(
         private const val VIEW_TYPE_SYSTEM = 3
     }
 
-    /** Các ô hiển thị nội dung tin (chữ / ảnh / video / tệp), dùng chung cho tin gửi và tin nhận. */
+    // Các ô hiển thị nội dung tin (chữ / ảnh / video / tệp), dùng chung cho tin gửi và tin nhận.
     private inner class Body(itemView: View, private val mine: Boolean) {
         val bubble: View = itemView.findViewById(R.id.layoutBubble)
         val text: TextView = itemView.findViewById(R.id.tvMessageBody)

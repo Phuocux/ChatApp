@@ -30,12 +30,10 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/**
- * Bảng "File phương tiện và file" của một cuộc trò chuyện (bấm vào tên trên thanh trên cùng để mở).
- * - File phương tiện: ảnh, GIF, video, lưới 3 ô mỗi hàng, chia theo tháng, mới nhất trên cùng. Bấm để xem.
- * - File: các tệp khác (zip, rar, pdf...), có tên + đuôi, tải xuống máy, mở thư mục đã lưu, xoá khỏi máy.
- * Mỗi lần chỉ tải một trang từ server, cuộn gần cuối mới tải tiếp. Mất kết nối thì hiện những gì có trên máy.
- */
+// Bảng "File phương tiện và file" của một cuộc trò chuyện (bấm vào tên trên thanh trên cùng để mở).
+// - File phương tiện: ảnh, GIF, video, lưới 3 ô mỗi hàng, chia theo tháng, mới nhất trên cùng. Bấm để xem.
+// - File: các tệp khác (zip, rar, pdf...), có tên + đuôi, tải xuống máy, mở thư mục đã lưu, xoá khỏi máy.
+// Mỗi lần chỉ tải một trang từ server, cuộn gần cuối mới tải tiếp. Mất kết nối thì hiện những gì có trên máy.
 class ChatFilesSheet(
     private val activity: AppCompatActivity,
     private val target: String?,
@@ -159,7 +157,7 @@ class ChatFilesSheet(
         load(reset = true)
     }
 
-    // ================= TẢI TỪNG TRANG =================
+    // TẢI TỪNG TRANG
 
     private fun load(reset: Boolean) {
         if (reset) {
@@ -246,7 +244,7 @@ class ChatFilesSheet(
         }
     }
 
-    /** Dựng lại danh sách: tiêu đề tháng ("Tháng 12") rồi các mục của tháng đó. */
+    // Dựng lại danh sách: tiêu đề tháng ("Tháng 12") rồi các mục của tháng đó.
     private fun rebuildRows() {
         rows.clear()
         val now = Calendar.getInstance()
@@ -269,7 +267,7 @@ class ChatFilesSheet(
 
     private fun senderLabel(item: MediaItem) = if (item.sender == myName) "Bạn" else item.sender
 
-    // ================= XEM ẢNH / VIDEO =================
+    // XEM ẢNH / VIDEO
 
     private fun openMedia(item: MediaItem) {
         if (item.messageType == "video") {
@@ -286,7 +284,7 @@ class ChatFilesSheet(
         }
     }
 
-    // ================= TỆP: TẢI XUỐNG / MỞ / XOÁ =================
+    // TỆP: TẢI XUỐNG / MỞ / XOÁ
 
     private fun savedOf(item: MediaItem): FileDownloads.Saved? =
         savedCache.getOrPut(item.fileName) { FileDownloads.saved(activity, item.fileName) }
@@ -356,7 +354,7 @@ class ChatFilesSheet(
             .show()
     }
 
-    // ================= DANH SÁCH =================
+    // DANH SÁCH
 
     private inner class FilesAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 

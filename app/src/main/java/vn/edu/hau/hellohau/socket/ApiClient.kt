@@ -8,7 +8,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-/** Gọi API đăng ký / đăng nhập trên server máy tính (xem server/server.js). */
+// Gọi API đăng ký / đăng nhập trên server máy tính (xem server/server.js).
 object ApiClient {
 
     data class AuthResult(
@@ -26,7 +26,7 @@ object ApiClient {
     fun login(username: String, password: String, callback: (AuthResult) -> Unit) =
         post("/api/login", username, password, callback)
 
-    /** Thử kết nối tới server ở địa chỉ url (trang chủ của server trả về "HelloHAU ..."). */
+    // Thử kết nối tới server ở địa chỉ url (trang chủ của server trả về "HelloHAU ...").
     fun checkServer(url: String, callback: (Boolean) -> Unit) {
         thread {
             val ok = try {
@@ -43,7 +43,7 @@ object ApiClient {
         }
     }
 
-    /** Tải ảnh/GIF trong tin nhắn lên server (chạy trên thread nền). Trả về tên file, null nếu lỗi. */
+    // Tải ảnh/GIF trong tin nhắn lên server (chạy trên thread nền). Trả về tên file, null nếu lỗi.
     fun uploadImageBlocking(token: String, file: File): String? = try {
         val bytes = file.readBytes()
         val conn = URL(SocketManager.SERVER_URL + "/api/upload").openConnection() as HttpURLConnection
@@ -64,13 +64,11 @@ object ApiClient {
         null
     }
 
-    /**
-     * Kết quả tải file: fileName = tên file trên server nếu thành công.
-     * rejected = true nếu server từ chối (file quá lớn, sai loại) — gửi lại cũng không được.
-     */
+    // Kết quả tải file: fileName = tên file trên server nếu thành công.
+    // rejected = true nếu server từ chối (file quá lớn, sai loại) — gửi lại cũng không được.
     data class FileUploadResult(val fileName: String?, val rejected: Boolean = false, val error: String? = null)
 
-    /** Tải ảnh / video / tệp lên server (chạy trên thread nền). originalName: tên file gốc để server biết loại file. */
+    // Tải ảnh / video / tệp lên server (chạy trên thread nền). originalName: tên file gốc để server biết loại file.
     fun uploadFileBlocking(token: String, file: File, originalName: String): FileUploadResult = try {
         val conn = URL(SocketManager.SERVER_URL + "/api/upload").openConnection() as HttpURLConnection
         conn.requestMethod = "POST"
@@ -98,7 +96,7 @@ object ApiClient {
 
     data class UploadResult(val ok: Boolean, val avatarVersion: Long = 0L, val error: String? = null)
 
-    /** Tải ảnh đại diện (JPEG) lên server để người khác xem được. */
+    // Tải ảnh đại diện (JPEG) lên server để người khác xem được.
     fun uploadAvatar(token: String, jpeg: ByteArray, callback: (UploadResult) -> Unit) {
         thread {
             val result = try {

@@ -21,7 +21,7 @@ class HomeActivity : AppCompatActivity() {
     private var currentUsername: String = ""
     private lateinit var etSearch: EditText
     private lateinit var rvShortcut: RecyclerView
-    /** Toàn bộ cuộc trò chuyện (chưa lọc theo ô tìm kiếm), dùng cho Shortcut. */
+    // Toàn bộ cuộc trò chuyện (chưa lọc theo ô tìm kiếm), dùng cho Shortcut.
     private var allConversations: List<ConversationItem> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -110,7 +110,7 @@ class HomeActivity : AppCompatActivity() {
         return if (raw.startsWith(today)) raw.substring(11, 16) else raw.substring(8, 10) + "/" + raw.substring(5, 7)
     }
 
-    /** Nội dung xem trước của tin cuối: ảnh / video / tệp / tin đã thu hồi. */
+    // Nội dung xem trước của tin cuối: ảnh / video / tệp / tin đã thu hồi.
     private fun previewOf(lastMsg: Array<String>?, fallback: String): String {
         if (lastMsg == null) return fallback
         if (lastMsg.getOrNull(4) == "1") return "Tin nhắn đã được thu hồi"
@@ -216,7 +216,7 @@ class HomeActivity : AppCompatActivity() {
         renderShortcuts()
     }
 
-    /** Shortcut: nút "+" ở ô đầu, sau đó là các cuộc đã ghim, cuộc có tin mới nhất đứng trước. */
+    // Shortcut: nút "+" ở ô đầu, sau đó là các cuộc đã ghim, cuộc có tin mới nhất đứng trước.
     private fun renderShortcuts() {
         val keys = ShortcutStore.pinned(this, currentUsername)
         val pinned = allConversations
@@ -230,7 +230,7 @@ class HomeActivity : AppCompatActivity() {
         )
     }
 
-    /** Bấm "+": mở bảng chọn các cuộc trò chuyện để ghim / bỏ ghim lên Shortcut. */
+    // Bấm "+": mở bảng chọn các cuộc trò chuyện để ghim / bỏ ghim lên Shortcut.
     private fun showPinPicker() {
         if (allConversations.isEmpty()) {
             Toast.makeText(this, "Chưa có cuộc trò chuyện nào để ghim", Toast.LENGTH_SHORT).show()
@@ -239,7 +239,7 @@ class HomeActivity : AppCompatActivity() {
         PinPickerSheet(this, currentUsername, allConversations) { renderShortcuts() }.show()
     }
 
-    /** Nhấn giữ một cuộc trò chuyện (ở danh sách hoặc Shortcut) để ghim / bỏ ghim. */
+    // Nhấn giữ một cuộc trò chuyện (ở danh sách hoặc Shortcut) để ghim / bỏ ghim.
     private fun confirmTogglePin(item: ConversationItem) {
         val pinned = ShortcutStore.isPinned(this, currentUsername, item)
         com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
