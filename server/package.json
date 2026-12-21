@@ -4,9 +4,11 @@
   "private": true,
   "description": "Socket.IO server cho app HelloHAU chạy trong mạng LAN",
   "main": "server.js",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning server.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "socket.io": "^4.8.1"
